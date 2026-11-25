@@ -5,3 +5,4 @@ public import Ebl2027.Logics.Kleene.SequentCalculus.Basic
 public import Ebl2027.Logics.Kleene.SequentCalculus.Completeness
 public import Ebl2027.Logics.Kleene.SequentCalculus.Decidability
 public import Ebl2027.Logics.Kleene.SequentCalculus.Soundness
+public import Ebl2027.Logics.Kleene.Topology
