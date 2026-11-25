@@ -1,0 +1,66 @@
+import Ebl2027
+
+/-! # Examples for the sequent calculus for K3
+
+Small sequents and entailments over two atoms, decided by truth tables, and a derivation built by
+hand. -/
+
+namespace Ebl2027Tests
+
+open Cslib.Logic Cslib.Logic.Kleene Cslib.Logic.InferenceSystem
+
+/-- An atom. -/
+abbrev p : PL.Proposition ℕ := .atom 0
+
+/-- Another atom. -/
+abbrev q : PL.Proposition ℕ := .atom 1
+
+/-! ### Validity and derivability of sequents -/
+
+/-- An axiom is valid. -/
+example : Sequent.Valid ({(𝐟, p), (𝐮, p), (𝐭, p)} : Sequent ℕ) := by decide
+
+/-- An atom under only two signs is not valid. -/
+example : ¬Sequent.Valid ({(𝐟, p), (𝐭, p)} : Sequent ℕ) := by decide
+
+/-- Excluded middle is not valid. -/
+example : ¬Sequent.Valid ({(𝐭, p ∨ ¬p)} : Sequent ℕ) := by decide
+
+/-- Excluded middle is never false. -/
+example : Sequent.Valid ({(𝐮, p ∨ ¬p), (𝐭, p ∨ ¬p)} : Sequent ℕ) := by decide
+
+/-- The falsum signed with `false` is derivable. -/
+example : DerivableIn SC ({(𝐟, ⊥)} : Sequent ℕ) := by decide
+
+/-- The sequent `[f,*: p, p → q], [t: q]` for modus ponens is derivable. -/
+example : DerivableIn SC (Sequent.ofEntailment {p, p → q} q) := by decide
+
+/-! ### Entailment -/
+
+/-- Modus ponens. -/
+example : Entails (↑({p, p → q} : Finset (PL.Proposition ℕ))) q := by decide
+
+/-- Contraposition. -/
+example : Entails (↑({p → q} : Finset (PL.Proposition ℕ))) (¬q → ¬p) := by decide
+
+/-- Explosion. -/
+example : Entails (↑({p, ¬p} : Finset (PL.Proposition ℕ))) q := by decide
+
+/-- `p → p` does not follow from no premises. -/
+example : ¬Entails (↑(∅ : Finset (PL.Proposition ℕ))) (p → p) := by decide
+
+/-- The deduction theorem fails: `p` entails `p`. -/
+example : Entails (↑({p} : Finset (PL.Proposition ℕ))) p := by decide
+
+/-! ### A derivation -/
+
+/-- A derivation of `[f: p, ¬p], [*: p]`, by the derived rule `¬:f` from an axiom. -/
+def notExample : Derivation (({(𝐟, p), (𝐮, p)} : Sequent ℕ) ⨾ 𝐟 ∶ ¬p) :=
+  .notF (.weak (by decide) (.ax p))
+
+example : notExample.CutFree := Derivation.CutFree.notF (by simp [Derivation.CutFree])
+
+/-- Its end-sequent is valid, by soundness. -/
+example : Sequent.Valid (({(𝐟, p), (𝐮, p)} : Sequent ℕ) ⨾ 𝐟 ∶ ¬p) := notExample.valid
+
+end Ebl2027Tests
