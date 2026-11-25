@@ -46,8 +46,15 @@ The calculus differs from Definition 10 of [Multlog2024] as follows.
   the general construction for `⊥` signed with `unknown` or `true` are instances of weakening.
   The three rules for negation are derived, without cut, from those for implication.
 
-The sign `Value.false` is written `f` in [Multlog2024], `Value.unknown` is `*` and `Value.true`
-is `t`. Constructors of `Derivation` are named by connective and sign: `andU` is the rule `∧:*`.
+Constructors of `Derivation` are named by connective and sign: `andU` is the rule `∧:*`.
+
+## Notation
+
+- `𝐟`, `𝐮`, `𝐭`: the signs `Value.false`, `Value.unknown` and `Value.true`, written `f`, `*` and
+  `t` in [Multlog2024].
+- `Γ ⨾ s ∶ A`: the sequent `Γ` extended by `A` signed with `s`, written `Γ, [s: A]` in
+  [Multlog2024]. The notation associates to the left, so that `Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B` is
+  `Γ, [*,t: B]`.
 
 ## References
 
@@ -76,6 +83,14 @@ abbrev SignedFormula (Atom : Type u) := Value × PL.Proposition Atom
 /-- A sequent is a finite set of signed formulas. -/
 abbrev Sequent (Atom : Type u) := Finset (SignedFormula Atom)
 
+@[inherit_doc] scoped notation "𝐟" => Value.false
+@[inherit_doc] scoped notation "𝐮" => Value.unknown
+@[inherit_doc] scoped notation "𝐭" => Value.true
+
+/-- `Γ ⨾ s ∶ A` is the sequent `Γ` extended by the proposition `A` signed with `s`. It is written
+`Γ, [s: A]` in [Multlog2024]. -/
+scoped notation:15 Γ:15 " ⨾ " s:max " ∶ " A:16 => insert (s, A) Γ
+
 /-- A valuation satisfies a sequent when some signed formula `(s, A)` in it has `A` evaluating
 to `s`. -/
 def Sequent.Satisfies (v : Valuation Atom) (Γ : Sequent Atom) : Prop :=
@@ -102,7 +117,7 @@ theorem satisfies_singleton : Satisfies v {(s, A)} ↔ v.eval A = s := by
   simp [Satisfies]
 
 @[simp]
-theorem satisfies_insert : Satisfies v (insert (s, A) Γ) ↔ v.eval A = s ∨ Satisfies v Γ := by
+theorem satisfies_insert : Satisfies v (Γ ⨾ s ∶ A) ↔ v.eval A = s ∨ Satisfies v Γ := by
   simp [Satisfies]
 
 @[simp]
@@ -121,46 +136,46 @@ local macro "value_cases" v:ident Γ:ident A:ident B:ident : tactic => `(tactic|
    by_cases hΓ : Satisfies $v $Γ <;> cases hA : Valuation.eval $v $A <;>
      cases hB : Valuation.eval $v $B <;> simp [hΓ]))
 
-theorem satisfies_andF_iff : Satisfies v (insert (.false, A ∧ B) Γ) ↔
-    Satisfies v (insert (.false, A) (insert (.false, B) Γ)) := by
+theorem satisfies_andF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ A ∧ B) ↔
+    Satisfies v (Γ ⨾ 𝐟 ∶ A ⨾ 𝐟 ∶ B) := by
   value_cases v Γ A B
 
-theorem satisfies_andU_iff : Satisfies v (insert (.unknown, A ∧ B) Γ) ↔
-    Satisfies v (insert (.unknown, B) (insert (.true, B) Γ)) ∧
-    Satisfies v (insert (.unknown, A) (insert (.unknown, B) Γ)) ∧
-    Satisfies v (insert (.unknown, A) (insert (.true, A) Γ)) := by
+theorem satisfies_andU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ A ∧ B) ↔
+    Satisfies v (Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B) ∧
+    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) ∧
+    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) := by
   value_cases v Γ A B
 
-theorem satisfies_andT_iff : Satisfies v (insert (.true, A ∧ B) Γ) ↔
-    Satisfies v (insert (.true, B) Γ) ∧ Satisfies v (insert (.true, A) Γ) := by
+theorem satisfies_andT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ A ∧ B) ↔
+    Satisfies v (Γ ⨾ 𝐭 ∶ B) ∧ Satisfies v (Γ ⨾ 𝐭 ∶ A) := by
   value_cases v Γ A B
 
-theorem satisfies_orF_iff : Satisfies v (insert (.false, A ∨ B) Γ) ↔
-    Satisfies v (insert (.false, B) Γ) ∧ Satisfies v (insert (.false, A) Γ) := by
+theorem satisfies_orF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ A ∨ B) ↔
+    Satisfies v (Γ ⨾ 𝐟 ∶ B) ∧ Satisfies v (Γ ⨾ 𝐟 ∶ A) := by
   value_cases v Γ A B
 
-theorem satisfies_orU_iff : Satisfies v (insert (.unknown, A ∨ B) Γ) ↔
-    Satisfies v (insert (.false, B) (insert (.unknown, B) Γ)) ∧
-    Satisfies v (insert (.unknown, A) (insert (.unknown, B) Γ)) ∧
-    Satisfies v (insert (.false, A) (insert (.unknown, A) Γ)) := by
+theorem satisfies_orU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ A ∨ B) ↔
+    Satisfies v (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) ∧
+    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) ∧
+    Satisfies v (Γ ⨾ 𝐟 ∶ A ⨾ 𝐮 ∶ A) := by
   value_cases v Γ A B
 
-theorem satisfies_orT_iff : Satisfies v (insert (.true, A ∨ B) Γ) ↔
-    Satisfies v (insert (.true, A) (insert (.true, B) Γ)) := by
+theorem satisfies_orT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ A ∨ B) ↔
+    Satisfies v (Γ ⨾ 𝐭 ∶ A ⨾ 𝐭 ∶ B) := by
   value_cases v Γ A B
 
-theorem satisfies_impF_iff : Satisfies v (insert (.false, A → B) Γ) ↔
-    Satisfies v (insert (.false, B) Γ) ∧ Satisfies v (insert (.true, A) Γ) := by
+theorem satisfies_impF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ A → B) ↔
+    Satisfies v (Γ ⨾ 𝐟 ∶ B) ∧ Satisfies v (Γ ⨾ 𝐭 ∶ A) := by
   value_cases v Γ A B
 
-theorem satisfies_impU_iff : Satisfies v (insert (.unknown, A → B) Γ) ↔
-    Satisfies v (insert (.false, B) (insert (.unknown, B) Γ)) ∧
-    Satisfies v (insert (.unknown, A) (insert (.unknown, B) Γ)) ∧
-    Satisfies v (insert (.unknown, A) (insert (.true, A) Γ)) := by
+theorem satisfies_impU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ A → B) ↔
+    Satisfies v (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) ∧
+    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) ∧
+    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) := by
   value_cases v Γ A B
 
-theorem satisfies_impT_iff : Satisfies v (insert (.true, A → B) Γ) ↔
-    Satisfies v (insert (.false, A) (insert (.true, B) Γ)) := by
+theorem satisfies_impT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ A → B) ↔
+    Satisfies v (Γ ⨾ 𝐟 ∶ A ⨾ 𝐭 ∶ B) := by
   value_cases v Γ A B
 
 end Sequent
@@ -172,56 +187,56 @@ end Sequent
 The logical rules are named by connective and sign, so that `andU` is the rule `∧:*`. -/
 inductive Derivation : Sequent Atom → Type u where
   /-- Axiom: a proposition under all three signs. -/
-  | ax (A : PL.Proposition Atom) : Derivation {(.false, A), (.unknown, A), (.true, A)}
+  | ax (A : PL.Proposition Atom) : Derivation {(𝐟, A), (𝐮, A), (𝐭, A)}
   /-- Axiom: the falsum signed with `false`. -/
-  | botF : Derivation {(.false, ⊥)}
+  | botF : Derivation {(𝐟, ⊥)}
   /-- Weakening. -/
   | weak {Γ Δ : Sequent Atom} (h : Γ ⊆ Δ) : Derivation Γ → Derivation Δ
   /-- Cut on a proposition under two distinct signs. -/
   | cut {Γ Δ : Sequent Atom} {s t : Value} (A : PL.Proposition Atom) (h : s ≠ t) :
-      Derivation (insert (s, A) Γ) → Derivation (insert (t, A) Δ) → Derivation (Γ ∪ Δ)
+      Derivation (Γ ⨾ s ∶ A) → Derivation (Δ ⨾ t ∶ A) → Derivation (Γ ∪ Δ)
   /-- The rule `∧:f`. -/
   | andF {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.false, A) (insert (.false, B) Γ)) →
-      Derivation (insert (.false, A ∧ B) Γ)
+      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐟 ∶ B) →
+      Derivation (Γ ⨾ 𝐟 ∶ A ∧ B)
   /-- The rule `∧:*`. -/
   | andU {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.unknown, B) (insert (.true, B) Γ)) →
-      Derivation (insert (.unknown, A) (insert (.unknown, B) Γ)) →
-      Derivation (insert (.unknown, A) (insert (.true, A) Γ)) →
-      Derivation (insert (.unknown, A ∧ B) Γ)
+      Derivation (Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B) →
+      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) →
+      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) →
+      Derivation (Γ ⨾ 𝐮 ∶ A ∧ B)
   /-- The rule `∧:t`. -/
   | andT {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.true, B) Γ) → Derivation (insert (.true, A) Γ) →
-      Derivation (insert (.true, A ∧ B) Γ)
+      Derivation (Γ ⨾ 𝐭 ∶ B) → Derivation (Γ ⨾ 𝐭 ∶ A) →
+      Derivation (Γ ⨾ 𝐭 ∶ A ∧ B)
   /-- The rule `∨:f`. -/
   | orF {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.false, B) Γ) → Derivation (insert (.false, A) Γ) →
-      Derivation (insert (.false, A ∨ B) Γ)
+      Derivation (Γ ⨾ 𝐟 ∶ B) → Derivation (Γ ⨾ 𝐟 ∶ A) →
+      Derivation (Γ ⨾ 𝐟 ∶ A ∨ B)
   /-- The rule `∨:*`. -/
   | orU {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.false, B) (insert (.unknown, B) Γ)) →
-      Derivation (insert (.unknown, A) (insert (.unknown, B) Γ)) →
-      Derivation (insert (.false, A) (insert (.unknown, A) Γ)) →
-      Derivation (insert (.unknown, A ∨ B) Γ)
+      Derivation (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) →
+      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) →
+      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐮 ∶ A) →
+      Derivation (Γ ⨾ 𝐮 ∶ A ∨ B)
   /-- The rule `∨:t`. -/
   | orT {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.true, A) (insert (.true, B) Γ)) →
-      Derivation (insert (.true, A ∨ B) Γ)
+      Derivation (Γ ⨾ 𝐭 ∶ A ⨾ 𝐭 ∶ B) →
+      Derivation (Γ ⨾ 𝐭 ∶ A ∨ B)
   /-- The rule `→:f`. -/
   | impF {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.false, B) Γ) → Derivation (insert (.true, A) Γ) →
-      Derivation (insert (.false, A → B) Γ)
+      Derivation (Γ ⨾ 𝐟 ∶ B) → Derivation (Γ ⨾ 𝐭 ∶ A) →
+      Derivation (Γ ⨾ 𝐟 ∶ A → B)
   /-- The rule `→:*`. -/
   | impU {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.false, B) (insert (.unknown, B) Γ)) →
-      Derivation (insert (.unknown, A) (insert (.unknown, B) Γ)) →
-      Derivation (insert (.unknown, A) (insert (.true, A) Γ)) →
-      Derivation (insert (.unknown, A → B) Γ)
+      Derivation (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) →
+      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) →
+      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) →
+      Derivation (Γ ⨾ 𝐮 ∶ A → B)
   /-- The rule `→:t`. -/
   | impT {Γ : Sequent Atom} {A B : PL.Proposition Atom} :
-      Derivation (insert (.false, A) (insert (.true, B) Γ)) →
-      Derivation (insert (.true, A → B) Γ)
+      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐭 ∶ B) →
+      Derivation (Γ ⨾ 𝐭 ∶ A → B)
 
 /-- Type tag for the sequent calculus for K3. -/
 opaque SC : Type := Empty
@@ -256,26 +271,26 @@ The rules `¬:f`, `¬:*` and `¬:t` of [Multlog2024] are derived from the rules 
 since `¬A` is `A → ⊥`. -/
 
 /-- The rule `¬:f`. -/
-def notF (d : Derivation (insert (.true, A) Γ)) : Derivation (insert (.false, ¬A) Γ) :=
+def notF (d : Derivation (Γ ⨾ 𝐭 ∶ A)) : Derivation (Γ ⨾ 𝐟 ∶ ¬A) :=
   impF (weak (by simp) botF) d
 
 /-- The rule `¬:*`. -/
-def notU (d : Derivation (insert (.unknown, A) Γ)) : Derivation (insert (.unknown, ¬A) Γ) :=
+def notU (d : Derivation (Γ ⨾ 𝐮 ∶ A)) : Derivation (Γ ⨾ 𝐮 ∶ ¬A) :=
   impU (weak (by simp) botF)
-    (weak (Finset.insert_subset_insert _ (Finset.subset_insert _ _)) d)
-    (weak (Finset.insert_subset_insert _ (Finset.subset_insert _ _)) d)
+    (weak (Finset.subset_insert _ _) d)
+    (weak (Finset.subset_insert _ _) d)
 
 /-- The rule `¬:t`. -/
-def notT (d : Derivation (insert (.false, A) Γ)) : Derivation (insert (.true, ¬A) Γ) :=
-  impT (weak (Finset.insert_subset_insert _ (Finset.subset_insert _ _)) d)
+def notT (d : Derivation (Γ ⨾ 𝐟 ∶ A)) : Derivation (Γ ⨾ 𝐭 ∶ ¬A) :=
+  impT (weak (Finset.subset_insert _ _) d)
 
-theorem CutFree.notF {d : Derivation (insert (.true, A) Γ)} (h : d.CutFree) :
+theorem CutFree.notF {d : Derivation (Γ ⨾ 𝐭 ∶ A)} (h : d.CutFree) :
     (Derivation.notF d).CutFree := ⟨trivial, h⟩
 
-theorem CutFree.notU {d : Derivation (insert (.unknown, A) Γ)} (h : d.CutFree) :
+theorem CutFree.notU {d : Derivation (Γ ⨾ 𝐮 ∶ A)} (h : d.CutFree) :
     (Derivation.notU d).CutFree := ⟨trivial, h, h⟩
 
-theorem CutFree.notT {d : Derivation (insert (.false, A) Γ)} (h : d.CutFree) :
+theorem CutFree.notT {d : Derivation (Γ ⨾ 𝐟 ∶ A)} (h : d.CutFree) :
     (Derivation.notT d).CutFree := h
 
 end Derivation
