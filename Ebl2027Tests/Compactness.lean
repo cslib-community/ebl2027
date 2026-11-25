@@ -1,0 +1,63 @@
+import Ebl2027
+
+/-! # Examples for compactness
+
+Consequence from, and satisfiability of, infinite sets of premises over the atoms `ℕ`. A question
+about an infinite set is reduced to one about a finite subset, which is decided by truth tables. -/
+
+namespace Ebl2027Tests.Compactness
+
+open Cslib.Logic Cslib.Logic.Kleene Cslib.Logic.InferenceSystem
+
+/-- An atom. -/
+abbrev p : PL.Proposition ℕ := .atom 0
+
+/-- Another atom. -/
+abbrev q : PL.Proposition ℕ := .atom 1
+
+/-- All the atoms: an infinite set of premises. -/
+abbrev atoms : Set (PL.Proposition ℕ) := Set.range PL.Proposition.atom
+
+/-! ### Consequence -/
+
+/-- Explosion, from infinitely many premises: the atoms with `¬p` entail the falsum. -/
+theorem atoms_union_not_entails_bot : Entails (atoms ∪ {¬p}) ⊥ :=
+  entails_iff_exists_finset.2 ⟨{p, ¬p}, by simp [Set.insert_subset_iff], by decide⟩
+
+/-- A premise outside a finite subset can be used: the atoms other than `q`, with `p → q`,
+entail `q`. -/
+theorem entails_q : Entails (atoms \ {q} ∪ {p → q}) q :=
+  entails_iff_exists_finset.2 ⟨{p, p → q}, by simp [Set.insert_subset_iff, p, q], by decide⟩
+
+/-- The atoms other than `q` do not entail `q`: the valuation that makes only `q` unknown. -/
+example : ¬Entails (atoms \ {q}) q := fun h => by
+  have := h (fun n => if n = 1 then .unknown else .true) (by
+    rintro _ ⟨⟨n, rfl⟩, hn⟩
+    have : n ≠ 1 := fun h => hn (by simp [h])
+    simp [Satisfies, this])
+  simp [Satisfies] at this
+
+/-! ### Satisfiability -/
+
+/-- The set of all atoms is satisfiable. -/
+example : Satisfiable atoms := ⟨fun _ => .true, by rintro _ ⟨n, rfl⟩; rfl⟩
+
+/-- The atoms with `¬p` are not satisfiable. -/
+theorem not_satisfiable_atoms_union_not : ¬Satisfiable (atoms ∪ {¬p}) :=
+  not_satisfiable_iff_entails_bot.2 atoms_union_not_entails_bot
+
+/-- So some finite subset of them is not satisfiable. -/
+example : ∃ Δ : Finset (PL.Proposition ℕ),
+    ↑Δ ⊆ atoms ∪ {¬p} ∧ ¬Satisfiable (Δ : Set (PL.Proposition ℕ)) := by
+  have := mt satisfiable_iff_forall_finset.2 not_satisfiable_atoms_union_not
+  push Not at this
+  exact this
+
+/-! ### Strong completeness -/
+
+/-- An entailment from infinitely many premises is witnessed by a derivable sequent. -/
+example : ∃ Δ : Finset (PL.Proposition ℕ),
+    ↑Δ ⊆ atoms \ {q} ∪ {p → q} ∧ DerivableIn SC (Sequent.ofEntailment Δ q) :=
+  entails_iff_exists_derivableIn.1 entails_q
+
+end Ebl2027Tests.Compactness

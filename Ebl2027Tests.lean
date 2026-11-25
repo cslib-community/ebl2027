@@ -1,1 +1,2 @@
+import Ebl2027Tests.Compactness
 import Ebl2027Tests.SequentCalculus
