@@ -27,10 +27,17 @@ This file is a temporary copy of the part of
 under the same names. Once that PR is merged and the CSLib dependency is bumped past it, delete
 this file and import `Cslib.Logics.Kleene.Semantics` instead.
 
+In that PR, `Kleene.Satisfies` is the derivation of a judgement `K3[v ⊨ A]` and `Kleene.Entails`
+is an instance of the general semantic consequence of
+[CSLib PR #1216](https://github.com/leanprover/cslib/pull/1216). Here both are defined directly,
+with the same names, types and meaning, so as not to copy that framework as well.
+
 ## Main definitions
 
 - `Kleene.Valuation`: valuations of atoms in `Kleene.Value`.
 - `Kleene.Valuation.eval`: evaluation of a proposition under a valuation.
+- `Kleene.Satisfies`: satisfaction of a proposition by a valuation.
+- `Kleene.Entails`: consequence, from a set of premises.
 
 ## References
 
@@ -82,5 +89,21 @@ theorem Valuation.eval_imp (v : Valuation Atom) (A B : PL.Proposition Atom) :
 @[simp, scoped grind =]
 theorem Valuation.eval_not (v : Valuation Atom) (A : PL.Proposition Atom) :
     v.eval (¬A) = (v.eval A)ᶜ := Value.sup_false _
+
+/-! ### Satisfaction and consequence -/
+
+/-- `Satisfies v A` means that `A` evaluates to `true` under the valuation `v`. -/
+def Satisfies (v : Valuation Atom) (A : PL.Proposition Atom) : Prop := v.eval A = .true
+
+theorem satisfies_iff {v : Valuation Atom} {A : PL.Proposition Atom} :
+    Satisfies v A ↔ v.eval A = .true := Iff.rfl
+
+/-- Consequence: every valuation satisfying all the premises satisfies the conclusion. -/
+def Entails (Γ : Set (PL.Proposition Atom)) (A : PL.Proposition Atom) : Prop :=
+  ∀ v : Valuation Atom, (∀ B ∈ Γ, Satisfies v B) → Satisfies v A
+
+theorem entails_iff {Γ : Set (PL.Proposition Atom)} {A : PL.Proposition Atom} :
+    Entails Γ A ↔ ∀ v : Valuation Atom, (∀ B ∈ Γ, v.eval B = .true) → v.eval A = .true :=
+  Iff.rfl
 
 end Cslib.Logic.Kleene

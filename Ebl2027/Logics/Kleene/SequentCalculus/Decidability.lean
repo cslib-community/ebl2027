@@ -31,7 +31,7 @@ is decidable too.
   its atoms satisfies it.
 - `Decidable (Kleene.Sequent.Valid Γ)`, `Decidable (DerivableIn Kleene.SC Γ)`: validity and
   derivability are decidable.
-- `Kleene.Sequent.decidableEntailment`: entailment from finitely many premises is decidable.
+- `Decidable (Kleene.Entails ↑Δ A)`: consequence from finitely many premises is decidable.
 -/
 
 @[expose] public section
@@ -99,12 +99,12 @@ instance : Decidable (Valid Γ) := decidable_of_iff _ valid_iff_forall_extend.sy
 /-- Derivability of a sequent is decidable. -/
 instance : Decidable (DerivableIn SC Γ) := decidable_of_iff _ derivableIn_iff_valid.symm
 
-/-- Entailment from finitely many premises is decidable. -/
-def decidableEntailment (Δ : Finset (PL.Proposition Atom)) (A : PL.Proposition Atom) :
-    Decidable (∀ v : Valuation Atom, (∀ B ∈ Δ, v.eval B = .true) → v.eval A = .true) :=
-  decidable_of_iff _ valid_ofEntailment_iff
-
 end Sequent
+
+/-- Consequence from finitely many premises is decidable. -/
+instance (Δ : Finset (PL.Proposition Atom)) (A : PL.Proposition Atom) :
+    Decidable (Entails (↑Δ) A) :=
+  decidable_of_iff _ Sequent.valid_ofEntailment_iff
 
 end Kleene
 

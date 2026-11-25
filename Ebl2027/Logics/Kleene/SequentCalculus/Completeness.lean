@@ -248,8 +248,8 @@ def ofEntailment (Δ : Finset (PL.Proposition Atom)) (A : PL.Proposition Atom) :
 
 /-- `Δ` entails `A` if and only if the sequent `[f,*: Δ], [t: A]` is valid
 ([Multlog2024], Proposition 9). -/
-theorem valid_ofEntailment_iff : Valid (ofEntailment Δ A) ↔
-    ∀ v : Valuation Atom, (∀ B ∈ Δ, v.eval B = .true) → v.eval A = .true := by
+theorem valid_ofEntailment_iff : Valid (ofEntailment Δ A) ↔ Entails (↑Δ) A := by
+  change _ ↔ ∀ v : Valuation Atom, (∀ B ∈ Δ, v.eval B = .true) → v.eval A = .true
   constructor
   · intro h v hΔ
     obtain ⟨p, hp, hv⟩ := h v
@@ -268,8 +268,7 @@ theorem valid_ofEntailment_iff : Valid (ofEntailment Δ A) ↔
 
 /-- `Δ` entails `A` if and only if the sequent `[f,*: Δ], [t: A]` is derivable
 ([Multlog2024], Corollary 13). -/
-theorem derivableIn_ofEntailment_iff : DerivableIn SC (ofEntailment Δ A) ↔
-    ∀ v : Valuation Atom, (∀ B ∈ Δ, v.eval B = .true) → v.eval A = .true :=
+theorem derivableIn_ofEntailment_iff : DerivableIn SC (ofEntailment Δ A) ↔ Entails (↑Δ) A :=
   derivableIn_iff_valid.trans valid_ofEntailment_iff
 
 end Sequent
