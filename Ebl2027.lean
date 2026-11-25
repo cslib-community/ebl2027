@@ -2,6 +2,7 @@ module
 
 public import Ebl2027.Logics.Kleene.Semantics
 public import Ebl2027.Logics.Kleene.SequentCalculus.Basic
+public import Ebl2027.Logics.Kleene.SequentCalculus.Compactness
 public import Ebl2027.Logics.Kleene.SequentCalculus.Completeness
 public import Ebl2027.Logics.Kleene.SequentCalculus.Decidability
 public import Ebl2027.Logics.Kleene.SequentCalculus.Soundness
