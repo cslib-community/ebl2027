@@ -1,0 +1,17 @@
+name = "ebl2027"
+version = "0.1.0"
+defaultTargets = ["Ebl2027"]
+
+[leanOptions]
+weak.linter.mathlibStandardSet = true
+# No copyright headers required here; add them when upstreaming a file to CSLib.
+weak.linter.style.header = false
+
+# Pinned to a commit of CSLib `main`. Bump deliberately (and together with `lean-toolchain`).
+[[require]]
+name = "cslib"
+git = "https://github.com/leanprover/cslib.git"
+rev = "7c95c37f952458306479b64468cb98d101ee1cf1"
+
+[[lean_lib]]
+name = "Ebl2027"
