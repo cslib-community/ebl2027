@@ -4,8 +4,7 @@ defaultTargets = ["Ebl2027"]
 
 [leanOptions]
 weak.linter.mathlibStandardSet = true
-# No copyright headers required here; add them when upstreaming a file to CSLib.
-weak.linter.style.header = false
+weak.linter.flexible = true
 
 # Pinned to a commit of CSLib `main`. Bump deliberately (and together with `lean-toolchain`).
 [[require]]
