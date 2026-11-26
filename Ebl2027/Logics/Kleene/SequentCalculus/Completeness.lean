@@ -64,9 +64,9 @@ variable {Atom : Type u} [DecidableEq Atom]
 
 /-- The weight of a proposition. An atom or the falsum has weight zero, and a compound proposition
 weighs more than any two of its immediate subformulas together, repetitions allowed. -/
-def weight : PL.Proposition Atom → ℕ
+def weight : Formula Atom → ℕ
   | .atom _ => 0
-  | .falsum => 0
+  | .not A => (weight A) + 1
   | .and A B => 2 * (weight A + weight B) + 1
   | .or A B => 2 * (weight A + weight B) + 1
   | .imp A B => 2 * (weight A + weight B) + 1
@@ -109,20 +109,18 @@ theorem weight_insert_insert_erase_lt (hp : p ∈ Δ)
 a weakening. -/
 theorem Valid.exists_cutFree_of_weight_eq_zero (h : Valid Δ)
     (hΔ : ∀ p ∈ Δ, Kleene.weight p.2 = 0) : ∃ d : Derivation Δ, d.CutFree := by
-  by_cases hbot : (Value.false, (⊥ : PL.Proposition Atom)) ∈ Δ
-  · exact ⟨.weak (by simpa using hbot) .botF, by simp [Derivation.CutFree]⟩
-  by_cases hax : ∃ x : Atom, (Value.false, PL.Proposition.atom x) ∈ Δ ∧
-      (Value.unknown, PL.Proposition.atom x) ∈ Δ ∧ (Value.true, PL.Proposition.atom x) ∈ Δ
+  by_cases hax : ∃ x : Atom, (Value.false, Formula.atom x) ∈ Δ ∧
+      (Value.unknown, Formula.atom x) ∈ Δ ∧ (Value.true, Formula.atom x) ∈ Δ
   · obtain ⟨x, hf, hu, ht⟩ := hax
     exact ⟨.weak (by simp [Finset.insert_subset_iff, hf, hu, ht]) (.ax (.atom x)),
       by simp [Derivation.CutFree]⟩
   exfalso
   -- Give each atom a value it is not signed with.
   let val : Valuation Atom := fun x =>
-    if (Value.false, PL.Proposition.atom x) ∈ Δ then
-      if (Value.unknown, PL.Proposition.atom x) ∈ Δ then .true else .unknown
+    if (Value.false, Formula.atom x) ∈ Δ then
+      if (Value.unknown, Formula.atom x) ∈ Δ then .true else .unknown
     else .false
-  have hval (x : Atom) : (val x, PL.Proposition.atom x) ∉ Δ := by
+  have hval (x : Atom) : (val x, Formula.atom x) ∉ Δ := by
     simp only [val]
     split_ifs with h₁ h₂
     · exact fun h₃ => hax ⟨x, h₁, h₂, h₃⟩
@@ -133,9 +131,7 @@ theorem Valid.exists_cutFree_of_weight_eq_zero (h : Valid Δ)
   | atom x =>
     obtain rfl : val x = s := hC
     exact hval x hp
-  | falsum =>
-    obtain rfl : Value.false = s := hC
-    exact hbot hp
+  | not A => simpa [Kleene.weight] using hΔ _ hp
   | and A B => simpa [Kleene.weight] using hΔ _ hp
   | or A B => simpa [Kleene.weight] using hΔ _ hp
   | imp A B => simpa [Kleene.weight] using hΔ _ hp
@@ -161,7 +157,20 @@ theorem Valid.exists_cutFree (h : Valid Δ) : ∃ d : Derivation Δ, d.CutFree :
     weight_insert_insert_erase_lt (q₁ := q₁) (q₂ := q₂) hp hq
   cases C with
   | atom x => simp [Kleene.weight] at hC
-  | falsum => simp [Kleene.weight] at hC
+  | not A =>
+    cases s with
+    | false =>
+      obtain ⟨d, hd⟩ := ih _ (lt₁ (by dsimp only [Kleene.weight]; omega))
+        (fun v => satisfies_notF_iff.1 (h' v)) rfl
+      exact ⟨.weak hsub (.notF d), hd⟩
+    | unknown =>
+      obtain ⟨d, hd⟩ := ih _ (lt₁ (by dsimp only [Kleene.weight]; omega))
+        (fun v => satisfies_notU_iff.1 (h' v)) rfl
+      exact ⟨.weak hsub (.notU d), hd⟩
+    | true =>
+      obtain ⟨d, hd⟩ := ih _ (lt₁ (by dsimp only [Kleene.weight]; omega))
+        (fun v => satisfies_notT_iff.1 (h' v)) rfl
+      exact ⟨.weak hsub (.notT d), hd⟩
   | and A B =>
     cases s with
     | false =>
@@ -239,11 +248,11 @@ theorem Derivation.exists_cutFree {Γ : Sequent Atom} (d : Derivation Γ) :
 
 namespace Sequent
 
-variable {Δ : Finset (PL.Proposition Atom)} {A : PL.Proposition Atom}
+variable {Δ : Finset (Formula Atom)} {A : Formula Atom}
 
 /-- The sequent `[f,*: Δ], [t: A]`: each premise in `Δ` signed with `false` and with `unknown`,
 and the conclusion `A` signed with `true`. -/
-def ofEntailment (Δ : Finset (PL.Proposition Atom)) (A : PL.Proposition Atom) : Sequent Atom :=
+def ofEntailment (Δ : Finset (Formula Atom)) (A : Formula Atom) : Sequent Atom :=
   insert (.true, A) (Δ.image (Prod.mk .false) ∪ Δ.image (Prod.mk .unknown))
 
 /-- `Δ` entails `A` if and only if the sequent `[f,*: Δ], [t: A]` is valid

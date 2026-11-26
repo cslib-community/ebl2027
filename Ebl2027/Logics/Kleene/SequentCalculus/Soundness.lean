@@ -38,12 +38,14 @@ theorem Derivation.valid (d : Derivation Γ) : Sequent.Valid Γ := by
   intro v
   induction d with
   | ax A => cases h : v.eval A <;> simp [h]
-  | botF => simp
   | weak h _ ih => exact ih.mono h
   | @cut Γ Δ s t A h _ _ ih₁ ih₂ =>
     rw [satisfies_insert] at ih₁ ih₂
     rw [satisfies_union]
     grind
+  | notF _ ih => exact satisfies_notF_iff.2 ih
+  | notU _ ih => exact satisfies_notU_iff.2 ih
+  | notT _ ih => exact satisfies_notT_iff.2 ih
   | andF _ ih => exact satisfies_andF_iff.2 ih
   | andU _ _ _ ih₁ ih₂ ih₃ => exact satisfies_andU_iff.2 ⟨ih₁, ih₂, ih₃⟩
   | andT _ _ ih₁ ih₂ => exact satisfies_andT_iff.2 ⟨ih₁, ih₂⟩
