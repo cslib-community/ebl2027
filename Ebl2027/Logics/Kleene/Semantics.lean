@@ -55,11 +55,17 @@ open scoped Value
 
 variable {Atom : Type u}
 
+/-- A formulas of the Kleene logic. -/
 inductive Formula (Atom : Type u) : Type u where
+  /-- Atomic formula. -/
   | atom (x : Atom)
+  /-- Negation. -/
   | not (A : Formula Atom)
+  /-- Conjunction. -/
   | and (A B : Formula Atom)
+  /-- Disjunction. -/
   | or (A B : Formula Atom)
+  /-- Implication. -/
   | imp (A B : Formula Atom)
 deriving DecidableEq
 
@@ -116,45 +122,45 @@ abbrev Valuation (Atom : Type u) := Atom → Value
 /-- Evaluation of a formula under a valuation, by the truth tables of the connectives. -/
 def Valuation.eval (v : Valuation Atom) : Formula Atom → Value
   | .atom x  => v x
-  | .not A   => (v.eval A).not
-  | .and A B => (v.eval A).and (v.eval B)
-  | .or A B  => (v.eval A).or (v.eval B)
-  | .imp A B => (v.eval A).imp (v.eval B)
+  | .not A   => (v.eval A)ᶜ
+  | .and A B => (v.eval A) ⊓ (v.eval B)
+  | .or A B  => (v.eval A) ⊔ (v.eval B)
+  | .imp A B => (v.eval A)ᶜ ⊔ (v.eval B)
 
 @[simp, scoped grind =]
 theorem Valuation.eval_atom (v : Valuation Atom) (p : Atom) :
     v.eval (.atom p) = v p := rfl
 
+@[simp, scoped grind =]
 theorem Valuation.eval_not (v : Valuation Atom) (A : Formula Atom) :
-    v.eval (¬ A) = (v.eval A).not := rfl
-
-theorem Valuation.eval_and (v : Valuation Atom) (A B : Formula Atom) :
-    v.eval (A ∧ B) = (v.eval A).and (v.eval B) := rfl
-
-theorem Valuation.eval_or (v : Valuation Atom) (A B : Formula Atom) :
-    v.eval (A ∨ B) = (v.eval A).or (v.eval B) := rfl
-
-theorem Valuation.eval_imp (v : Valuation Atom) (A B : Formula Atom) :
-    v.eval (A → B) = (v.eval A).imp (v.eval B) := rfl
+    v.eval (¬ A) = (v.eval A)ᶜ := rfl
 
 @[simp, scoped grind =]
-theorem Valuation.eval_not_eq_compl (v : Valuation Atom) (A : Formula Atom) :
-    v.eval (¬ A) = (v.eval A)ᶜ := by
+theorem Valuation.eval_and (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∧ B) = v.eval A ⊓ v.eval B := rfl
+
+@[simp, scoped grind =]
+theorem Valuation.eval_or (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∨ B) = v.eval A ⊔ v.eval B := rfl
+
+@[simp, scoped grind =]
+theorem Valuation.eval_imp (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A → B) = (v.eval A)ᶜ ⊔ v.eval B := rfl
+
+theorem Valuation.eval_not' (v : Valuation Atom) (A : Formula Atom) :
+    v.eval (¬ A) = (v.eval A).not := by
   rw [eval_not]; cases v.eval A <;> rfl
 
-@[simp, scoped grind =]
-theorem Valuation.eval_and_eq_meet (v : Valuation Atom) (A B : Formula Atom) :
-    v.eval (A ∧ B) = v.eval A ⊓ v.eval B := by
+theorem Valuation.eval_and' (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∧ B) = (v.eval A).and (v.eval B) := by
   rw [eval_and]; cases v.eval A <;> cases v.eval B <;> rfl
 
-@[simp, scoped grind =]
-theorem Valuation.eval_or_eq_join (v : Valuation Atom) (A B : Formula Atom) :
-    v.eval (A ∨ B) = v.eval A ⊔ v.eval B := by
+theorem Valuation.eval_or' (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∨ B) = (v.eval A).or (v.eval B) := by
   rw [eval_or]; cases v.eval A <;> cases v.eval B <;> rfl
 
-@[simp, scoped grind =]
-theorem Valuation.eval_imp_eq_compl_join (v : Valuation Atom) (A B : Formula Atom) :
-    v.eval (A → B) = (v.eval A)ᶜ ⊔ v.eval B := by
+theorem Valuation.eval_imp' (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A → B) = (v.eval A).imp (v.eval B) := by
   rw [eval_imp]; cases v.eval A <;> cases v.eval B <;> rfl
 
 /-! ### Satisfaction and consequence -/
@@ -173,7 +179,7 @@ def Tautology (A : Formula Atom) : Prop :=
 theorem not_tautology (A : Formula Atom) : ¬ Tautology A := by
   unfold Tautology
   have h : Valuation.eval (fun _ ↦ .unknown) A = .unknown := by
-    induction A <;> simp_all [Valuation.eval, Value.not, Value.and, Value.or, Value.imp]
+    induction A <;> simp_all [Valuation.eval]
   intro contra; have := h ▸ contra _; contradiction
 
 /-- Consequence: every valuation satisfying all the premises satisfies the conclusion. -/

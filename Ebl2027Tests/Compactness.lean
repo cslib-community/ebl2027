@@ -49,7 +49,7 @@ theorem not_satisfiable_atoms_union_not : ¬Satisfiable (atoms ∪ {¬p}) := by
   have hp : Satisfies v p := hv p (.inl ⟨0, rfl⟩)
   have hnp : Satisfies v (¬p) := hv (¬p) (.inr rfl)
   simp only [satisfies_iff, Valuation.eval_not] at hp hnp
-  simp [hp, Value.not] at hnp
+  simp [hp] at hnp
 
 /-- So some finite subset of them is not satisfiable. -/
 example : ∃ Δ : Finset (Formula ℕ),

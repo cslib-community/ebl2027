@@ -109,8 +109,6 @@ theorem weight_insert_insert_erase_lt (hp : p ∈ Δ)
 a weakening. -/
 theorem Valid.exists_cutFree_of_weight_eq_zero (h : Valid Δ)
     (hΔ : ∀ p ∈ Δ, Kleene.weight p.2 = 0) : ∃ d : Derivation Δ, d.CutFree := by
-  -- by_cases hbot : (Value.false, (⊥ : Formula Atom)) ∈ Δ
-  -- · exact ⟨.weak (by simpa using hbot) .botF, by simp [Derivation.CutFree]⟩
   by_cases hax : ∃ x : Atom, (Value.false, Formula.atom x) ∈ Δ ∧
       (Value.unknown, Formula.atom x) ∈ Δ ∧ (Value.true, Formula.atom x) ∈ Δ
   · obtain ⟨x, hf, hu, ht⟩ := hax

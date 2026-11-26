@@ -74,15 +74,15 @@ theorem Valuation.continuous_eval (A : Formula Atom) :
     Continuous fun v : Valuation Atom => v.eval A := by
   induction A with
   | atom x => exact continuous_apply x
-  | not A ihA => exact (continuous_of_discreteTopology (f := Value.not)).comp ihA
+  | not A ihA => exact (continuous_of_discreteTopology (f := fun p : Value => pᶜ)).comp ihA
   | and A B ihA ihB =>
-    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1.and p.2)).comp
+    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1 ⊓ p.2)).comp
       (ihA.prodMk ihB)
   | or A B ihA ihB =>
-    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1.or p.2)).comp
+    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1 ⊔ p.2)).comp
       (ihA.prodMk ihB)
   | imp A B ihA ihB =>
-    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1.imp p.2)).comp
+    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1ᶜ ⊔ p.2)).comp
       (ihA.prodMk ihB)
 
 /-- The valuations giving a proposition a fixed value form a clopen set. -/
