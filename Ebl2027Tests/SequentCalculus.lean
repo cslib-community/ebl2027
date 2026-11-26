@@ -58,7 +58,7 @@ example : Entails (↑({p} : Finset (Formula ℕ))) p := by decide
 
 /-! ### A derivation -/
 
-/-- A derivation of `[f: p, ¬p], [*: p]`, by the derived rule `¬:f` from an axiom. -/
+/-- A derivation of `[f: p, ¬p], [*: p]`, by the rule `¬:f` from an axiom. -/
 def notExample : Derivation (({(𝐟, p), (𝐮, p)} : Sequent ℕ) ⨾ 𝐟 ∶ ¬p) :=
   .notF (.weak (by decide) (.ax p))
 

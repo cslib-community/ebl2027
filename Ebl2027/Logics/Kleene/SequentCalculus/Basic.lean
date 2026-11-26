@@ -132,7 +132,7 @@ premise. -/
 /-- Decides a statement relating the satisfaction of sequents built by inserting signed formulas
 over `A` and `B` into `Γ`, by cases on the values of `A` and `B`. -/
 local macro "value_cases" v:ident Γ:ident A:ident B:ident : tactic => `(tactic|
-  (simp [satisfies_insert, Valuation.eval_and, Valuation.eval_or, Valuation.eval_imp]
+  (simp only [satisfies_insert, Valuation.eval_and, Valuation.eval_or, Valuation.eval_imp]
    by_cases hΓ : Satisfies $v $Γ <;> cases hA : Valuation.eval $v $A <;>
      cases hB : Valuation.eval $v $B <;> simp [hΓ]))
 
@@ -142,8 +142,8 @@ theorem satisfies_notF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ ¬ A) ↔
 
 theorem satisfies_notU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ ¬ A) ↔
     Satisfies v (Γ ⨾ 𝐮 ∶ A) := by
-  simp; by_cases hΓ : Satisfies v Γ <;> cases hA : Valuation.eval v A <;>
-     simp [hΓ]
+  simp only [satisfies_insert, Valuation.eval_not]
+  by_cases hΓ : Satisfies v Γ <;> cases hA : Valuation.eval v A <;> simp [hΓ]
 
 theorem satisfies_notT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ ¬ A) ↔
     Satisfies v (Γ ⨾ 𝐟 ∶ A) := by
