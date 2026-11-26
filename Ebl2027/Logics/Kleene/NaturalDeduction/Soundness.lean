@@ -36,15 +36,15 @@ variable {Atom : Type u} [DecidableEq Atom] {Γ : Ctx Atom} {Δ : Finset (Formul
 /-- Closes a case of the soundness proof for a rule acting on `A`, by cases on the value of `A`. -/
 local macro "value_cases" v:ident A:ident : tactic => `(tactic|
   (simp only [Judgement.satisfies_iff, Sequent.satisfies_insert, Finset.exists_mem_insert,
-     Valuation.eval_not_eq_compl] at *
+     Valuation.eval_not] at *
    cases hA : Valuation.eval $v $A <;> simp_all))
 
 /-- Closes a case of the soundness proof for a rule acting on `A` and `B`, by cases on their
 values. -/
 local macro "value_cases" v:ident A:ident B:ident : tactic => `(tactic|
   (simp only [Judgement.satisfies_iff, Sequent.satisfies_insert, Finset.exists_mem_insert,
-     Valuation.eval_and_eq_meet, Valuation.eval_or_eq_join,
-     Valuation.eval_imp_eq_compl_join] at *
+     Valuation.eval_and, Valuation.eval_or,
+     Valuation.eval_imp] at *
    cases hA : Valuation.eval $v $A <;> cases hB : Valuation.eval $v $B <;> simp_all))
 
 /-- Soundness: the judgement of a derivation is valid. -/
