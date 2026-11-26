@@ -62,7 +62,7 @@ example : Entails (↑({p} : Finset (Formula ℕ))) p := by decide
 def notExample : Derivation (({(𝐟, p), (𝐮, p)} : Sequent ℕ) ⨾ 𝐟 ∶ ¬p) :=
   .notF (.weak (by decide) (.ax p))
 
---example : notExample.CutFree := Derivation.CutFree.notF (by simp [Derivation.CutFree])
+example : notExample.CutFree := by simp [notExample, Derivation.CutFree]
 
 /-- Its end-sequent is valid, by soundness. -/
 example : Sequent.Valid (({(𝐟, p), (𝐮, p)} : Sequent ℕ) ⨾ 𝐟 ∶ ¬p) := notExample.valid
