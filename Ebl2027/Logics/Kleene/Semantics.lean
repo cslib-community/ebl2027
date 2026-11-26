@@ -113,7 +113,7 @@ def Value.imp : Value → Value → Value
 /-- A valuation assigns a truth value to each atom. -/
 abbrev Valuation (Atom : Type u) := Atom → Value
 
--- Evaluation of a formula under a valuation. -/
+/-- Evaluation of a formula under a valuation, by the truth tables of the connectives. -/
 def Valuation.eval (v : Valuation Atom) : Formula Atom → Value
   | .atom x  => v x
   | .not A   => (v.eval A).not
