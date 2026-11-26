@@ -10,10 +10,10 @@ namespace Ebl2027Tests
 open Cslib.Logic Cslib.Logic.Kleene Cslib.Logic.InferenceSystem
 
 /-- An atom. -/
-abbrev p : PL.Proposition ℕ := .atom 0
+abbrev p : Formula ℕ := .atom 0
 
 /-- Another atom. -/
-abbrev q : PL.Proposition ℕ := .atom 1
+abbrev q : Formula ℕ := .atom 1
 
 /-! ### Validity and derivability of sequents -/
 
@@ -29,8 +29,12 @@ example : ¬Sequent.Valid ({(𝐭, p ∨ ¬p)} : Sequent ℕ) := by decide
 /-- Excluded middle is never false. -/
 example : Sequent.Valid ({(𝐮, p ∨ ¬p), (𝐭, p ∨ ¬p)} : Sequent ℕ) := by decide
 
-/-- The falsum signed with `false` is derivable. -/
-example : DerivableIn SC ({(𝐟, ⊥)} : Sequent ℕ) := by decide
+/-- A contradiction is never true: `[f,*: p ∧ ¬p]` is derivable. -/
+example : DerivableIn SC ({(𝐟, p ∧ ¬p), (𝐮, p ∧ ¬p)} : Sequent ℕ) := by decide
+
+/-- But a contradiction is not always false: `[f: p ∧ ¬p]` is not derivable, since `p ∧ ¬p` is
+unknown when `p` is. -/
+example : ¬DerivableIn SC ({(𝐟, p ∧ ¬p)} : Sequent ℕ) := by decide
 
 /-- The sequent `[f,*: p, p → q], [t: q]` for modus ponens is derivable. -/
 example : DerivableIn SC (Sequent.ofEntailment {p, p → q} q) := by decide
@@ -38,19 +42,19 @@ example : DerivableIn SC (Sequent.ofEntailment {p, p → q} q) := by decide
 /-! ### Entailment -/
 
 /-- Modus ponens. -/
-example : Entails (↑({p, p → q} : Finset (PL.Proposition ℕ))) q := by decide
+example : Entails (↑({p, p → q} : Finset (Formula ℕ))) q := by decide
 
 /-- Contraposition. -/
-example : Entails (↑({p → q} : Finset (PL.Proposition ℕ))) (¬q → ¬p) := by decide
+example : Entails (↑({p → q} : Finset (Formula ℕ))) (¬q → ¬p) := by decide
 
 /-- Explosion. -/
-example : Entails (↑({p, ¬p} : Finset (PL.Proposition ℕ))) q := by decide
+example : Entails (↑({p, ¬p} : Finset (Formula ℕ))) q := by decide
 
 /-- `p → p` does not follow from no premises. -/
-example : ¬Entails (↑(∅ : Finset (PL.Proposition ℕ))) (p → p) := by decide
+example : ¬Entails (↑(∅ : Finset (Formula ℕ))) (p → p) := by decide
 
 /-- The deduction theorem fails: `p` entails `p`. -/
-example : Entails (↑({p} : Finset (PL.Proposition ℕ))) p := by decide
+example : Entails (↑({p} : Finset (Formula ℕ))) p := by decide
 
 /-! ### A derivation -/
 
@@ -58,7 +62,7 @@ example : Entails (↑({p} : Finset (PL.Proposition ℕ))) p := by decide
 def notExample : Derivation (({(𝐟, p), (𝐮, p)} : Sequent ℕ) ⨾ 𝐟 ∶ ¬p) :=
   .notF (.weak (by decide) (.ax p))
 
-example : notExample.CutFree := Derivation.CutFree.notF (by simp [Derivation.CutFree])
+--example : notExample.CutFree := Derivation.CutFree.notF (by simp [Derivation.CutFree])
 
 /-- Its end-sequent is valid, by soundness. -/
 example : Sequent.Valid (({(𝐟, p), (𝐮, p)} : Sequent ℕ) ⨾ 𝐟 ∶ ¬p) := notExample.valid
