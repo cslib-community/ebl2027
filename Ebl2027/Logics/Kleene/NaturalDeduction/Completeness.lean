@@ -26,7 +26,7 @@ of the sequent calculus without cut.
 
 - `Kleene.NaturalDeduction.assumptions`, `Kleene.NaturalDeduction.conclusions`: the assumptions
   and the conclusions of the judgement that a sequent stands for.
-- `Kleene.NaturalDeduction.Judgement.toSequent`: the sequent of a judgement.
+- `Kleene.NaturalDeduction.Judgement.toSigned`: the signed formulas of a judgement.
 - `Kleene.NaturalDeduction.Judgement.ofEntailment`: the judgement `[f,*: Δ] ⊢ A`.
 
 ## Main results
@@ -232,23 +232,24 @@ namespace Judgement
 
 variable {Γ : Ctx Atom} {Δ : Finset (Formula Atom)}
 
-/-- The sequent of a judgement: its assumptions, together with its conclusions signed `t`. -/
-def toSequent (J : Judgement Atom) : Sequent Atom := J.1 ∪ J.2.image (Prod.mk 𝐭)
+/-- The signed formulas of a judgement: its assumptions, together with its conclusions signed
+`t`. -/
+def toSigned (J : Judgement Atom) : Finset (SignedFormula Atom) := J.1 ∪ J.2.image (Prod.mk 𝐭)
 
-/-- A judgement is valid if and only if its sequent is. -/
-theorem valid_toSequent_iff {J : Judgement Atom} : Sequent.Valid J.toSequent ↔ Valid J := by
+/-- A judgement is valid if and only if its finite set of signed formulas is. -/
+theorem valid_toSigned_iff {J : Judgement Atom} : Signed.Valid J.toSigned ↔ Valid J := by
   refine forall_congr' fun v => ?_
-  simp [toSequent, Satisfies, Sequent.Satisfies, or_and_right, exists_or]
+  simp [toSigned, Satisfies, Signed.Satisfies, or_and_right, exists_or]
 
 /-- Completeness: a valid judgement whose assumptions are signed `f` or `*` is derivable. -/
 theorem Valid.derivableIn (h : Valid (Γ ⊢ Δ)) (hΓ : ∀ p ∈ Γ, p.1 ≠ 𝐭) :
     DerivableIn ND (Γ ⊢ Δ) := by
-  obtain ⟨d, hd⟩ := (valid_toSequent_iff.2 h).exists_cutFree
+  obtain ⟨d, hd⟩ := (Sequent.valid_iff_signed.2 (valid_toSigned_iff.2 h)).exists_cutFree
   obtain ⟨e⟩ := derivableIn_of_cutFree d hd
   refine ⟨e.weaken (fun p hp => ?_) (fun A hA => ?_)⟩
-  · simp only [toSequent, mem_assumptions, Finset.mem_union, Finset.mem_image] at hp
+  · simp only [toSigned, mem_assumptions, Finset.mem_union, Finset.mem_image] at hp
     grind
-  · simp only [toSequent, mem_conclusions, Finset.mem_union, Finset.mem_image] at hA
+  · simp only [toSigned, mem_conclusions, Finset.mem_union, Finset.mem_image] at hA
     grind
 
 end Judgement
@@ -267,8 +268,8 @@ theorem derivableIn_iff_valid (hΓ : ∀ p ∈ Γ, p.1 ≠ 𝐭) :
 theorem valid_assumptions_conclusions_iff :
     Valid (assumptions S ⊢ conclusions S) ↔ Sequent.Valid S := by
   refine forall_congr' fun v => ?_
-  change (Sequent.Satisfies v (assumptions S) ∨ ∃ A ∈ conclusions S, v.eval A = 𝐭) ↔ _
-  simp only [Sequent.Satisfies, mem_assumptions, mem_conclusions]
+  change (Signed.Satisfies v (assumptions S) ∨ ∃ A ∈ conclusions S, v.eval A = 𝐭) ↔ _
+  simp only [Signed.Satisfies, Sequent.Satisfies, mem_assumptions, mem_conclusions]
   constructor
   · rintro (⟨p, ⟨hp, -⟩, hv⟩ | ⟨A, hA, hv⟩)
     · exact ⟨p, hp, hv⟩
@@ -297,13 +298,13 @@ and with `unknown`, that is, from the assumption that each premise is true. -/
 def ofEntailment (Δ : Finset (Formula Atom)) (A : Formula Atom) : Judgement Atom :=
   (Δ.image (Prod.mk 𝐟) ∪ Δ.image (Prod.mk 𝐮)) ⊢ {A}
 
-theorem toSequent_ofEntailment : (ofEntailment Δ A).toSequent = Sequent.ofEntailment Δ A := by
+theorem toSigned_ofEntailment : (ofEntailment Δ A).toSigned = Signed.ofEntailment Δ A := by
   ext p
-  simp [toSequent, ofEntailment, Sequent.ofEntailment]
+  simp [toSigned, ofEntailment, Signed.ofEntailment]
 
 /-- `Δ` entails `A` if and only if the judgement `[f,*: Δ] ⊢ A` is valid. -/
 theorem valid_ofEntailment_iff : Valid (ofEntailment Δ A) ↔ Entails (↑Δ) A := by
-  rw [← valid_toSequent_iff, toSequent_ofEntailment, Sequent.valid_ofEntailment_iff]
+  rw [← valid_toSigned_iff, toSigned_ofEntailment, Signed.valid_ofEntailment_iff]
 
 end Judgement
 
@@ -329,7 +330,7 @@ theorem entails_iff_exists_derivableIn {Γ : Set (Formula Atom)} :
 
 /-- Validity of a judgement is decidable. -/
 instance (J : Judgement Atom) : Decidable (Valid J) :=
-  decidable_of_iff _ valid_toSequent_iff
+  decidable_of_iff _ valid_toSigned_iff
 
 /-- Derivability of the judgement `[f,*: Δ] ⊢ A` is decidable. -/
 instance (Δ : Finset (Formula Atom)) (A : Formula Atom) :

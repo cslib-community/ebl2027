@@ -6,7 +6,8 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.SequentCalculus.Basic
+public import Ebl2027.Logics.Kleene.SignedFormula
+public import Cslib.Foundations.Logic.InferenceSystem.Defs
 
 /-! # Natural deduction for Kleene's strong three-valued logic
 
@@ -59,7 +60,7 @@ elimination, and for elimination rules by sign: `andEU` is the rule `∧e:*`.
 
 - `Γ ⊢ Δ`: the judgement with context `Γ` and conclusions `Δ`.
 
-The notation `𝐟`, `𝐮`, `𝐭` and `Γ ⨾ s ∶ A` is that of the sequent calculus.
+The notation `𝐟`, `𝐮`, `𝐭` and `Γ ⨾ s ∶ A` is that of signed formulas.
 
 ## References
 
@@ -180,14 +181,14 @@ variable {v : Valuation Atom} {Γ Γ' : Ctx Atom} {Δ Δ' : Finset (Formula Atom
 /-- A valuation satisfies the judgement `Γ ⊢ Δ` when it gives some assumption `(s, A)` in `Γ`
 the value `s`, or makes some formula in `Δ` true. -/
 def Satisfies (v : Valuation Atom) (J : Judgement Atom) : Prop :=
-  Sequent.Satisfies v J.1 ∨ ∃ A ∈ J.2, v.eval A = 𝐭
+  Signed.Satisfies v J.1 ∨ ∃ A ∈ J.2, v.eval A = 𝐭
 
 /-- A judgement is valid when every valuation satisfies it. -/
 def Valid (J : Judgement Atom) : Prop := ∀ v : Valuation Atom, Satisfies v J
 
 omit [DecidableEq Atom] in
 theorem satisfies_iff :
-    Satisfies v (Γ ⊢ Δ) ↔ Sequent.Satisfies v Γ ∨ ∃ A ∈ Δ, v.eval A = 𝐭 := Iff.rfl
+    Satisfies v (Γ ⊢ Δ) ↔ Signed.Satisfies v Γ ∨ ∃ A ∈ Δ, v.eval A = 𝐭 := Iff.rfl
 
 omit [DecidableEq Atom] in
 theorem Satisfies.mono (h : Satisfies v (Γ ⊢ Δ)) (hΓ : Γ ⊆ Γ') (hΔ : Δ ⊆ Δ') :
