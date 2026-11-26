@@ -55,7 +55,7 @@ open scoped Value
 
 variable {Atom : Type u}
 
-/-- A formulas of the Kleene logic. -/
+/-- A formula of Kleene logic. -/
 inductive Formula (Atom : Type u) : Type u where
   /-- Atomic formula. -/
   | atom (x : Atom)
@@ -119,7 +119,7 @@ def Value.imp : Value → Value → Value
 /-- A valuation assigns a truth value to each atom. -/
 abbrev Valuation (Atom : Type u) := Atom → Value
 
-/-- Evaluation of a formula under a valuation, by the truth tables of the connectives. -/
+/-- Evaluation of a formula under a valuation, by the lattice operations on truth values. -/
 def Valuation.eval (v : Valuation Atom) : Formula Atom → Value
   | .atom x  => v x
   | .not A   => (v.eval A)ᶜ
