@@ -30,6 +30,8 @@ formula from an assumption of it under the other undesignated sign.
   assumptions are explicit at each step.
 - `Kleene.NaturalDeduction.Judgement`: a pair of a context and a finite set of conclusions.
 - `Kleene.NaturalDeduction.ND`: natural deduction as an inference system on judgements.
+- `Kleene.NaturalDeduction.Judgement.Satisfies`, `Kleene.NaturalDeduction.Judgement.Valid`:
+  satisfaction of a judgement by a valuation, and validity.
 - `Kleene.NaturalDeduction.Derivation.weaken`: weakening, of the assumptions and of the
   conclusions, as a derived rule.
 
@@ -168,6 +170,35 @@ opaque ND : Type := Empty
 /-- The natural deduction system for K3 as an inference system on judgements. -/
 instance : InferenceSystem ND (Judgement Atom) where
   derivation J := Derivation J.1 J.2
+
+/-! ### Satisfaction and validity of judgements -/
+
+namespace Judgement
+
+variable {v : Valuation Atom} {Γ Γ' : Ctx Atom} {Δ Δ' : Finset (Formula Atom)}
+
+/-- A valuation satisfies the judgement `Γ ⊢ Δ` when it gives some assumption `(s, A)` in `Γ`
+the value `s`, or makes some formula in `Δ` true. -/
+def Satisfies (v : Valuation Atom) (J : Judgement Atom) : Prop :=
+  Sequent.Satisfies v J.1 ∨ ∃ A ∈ J.2, v.eval A = 𝐭
+
+/-- A judgement is valid when every valuation satisfies it. -/
+def Valid (J : Judgement Atom) : Prop := ∀ v : Valuation Atom, Satisfies v J
+
+omit [DecidableEq Atom] in
+theorem satisfies_iff :
+    Satisfies v (Γ ⊢ Δ) ↔ Sequent.Satisfies v Γ ∨ ∃ A ∈ Δ, v.eval A = 𝐭 := Iff.rfl
+
+omit [DecidableEq Atom] in
+theorem Satisfies.mono (h : Satisfies v (Γ ⊢ Δ)) (hΓ : Γ ⊆ Γ') (hΔ : Δ ⊆ Δ') :
+    Satisfies v (Γ' ⊢ Δ') :=
+  h.imp (·.mono hΓ) fun ⟨A, hA, hv⟩ => ⟨A, hΔ hA, hv⟩
+
+omit [DecidableEq Atom] in
+theorem Valid.mono (h : Valid (Γ ⊢ Δ)) (hΓ : Γ ⊆ Γ') (hΔ : Δ ⊆ Δ') : Valid (Γ' ⊢ Δ') :=
+  fun v => (h v).mono hΓ hΔ
+
+end Judgement
 
 namespace Derivation
 
