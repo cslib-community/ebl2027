@@ -61,8 +61,8 @@ example : ∃ Δ : Finset (Formula ℕ),
 /-! ### Strong completeness -/
 
 /-- An entailment from infinitely many premises is witnessed by a derivable sequent. -/
-example : ∃ Δ : Finset (Formula ℕ),
-    ↑Δ ⊆ atoms \ {q} ∪ {p → q} ∧ DerivableIn SC (Sequent.ofEntailment Δ q) :=
+example : ∃ Δ : List (Formula ℕ),
+    (∀ B ∈ Δ, B ∈ atoms \ {q} ∪ {p → q}) ∧ DerivableIn SC (Sequent.ofEntailment Δ q) :=
   entails_iff_exists_derivableIn.1 entails_q
 
 end Ebl2027Tests.Compactness

@@ -54,7 +54,7 @@ occurring in the set.
   `t` in [Multlog2024].
 - `Γ ⨾ s ∶ A`: the finite set `Γ` extended by `A` signed with `s`, written `Γ, [s: A]` in
   [Multlog2024]. The notation associates to the left, so that `Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B` is
-  `Γ, [*,t: B]`.
+  `Γ, [*,t: B]`. The sequent calculus uses the same notation for sequents.
 
 ## References
 
@@ -77,8 +77,18 @@ scoped notation "𝐮" => Value.unknown
 scoped notation "𝐭" => Value.true
 
 /-- `Γ ⨾ s ∶ A` is the finite set `Γ` of signed formulas extended by the formula `A` signed with
-`s`. It is written `Γ, [s: A]` in [Multlog2024]. -/
-scoped notation:15 Γ:15 " ⨾ " s:max " ∶ " A:16 => insert (s, A) Γ
+`s`. It is written `Γ, [s: A]` in [Multlog2024].
+
+The sequent calculus has the same notation for sequents, which are lists. The type ascription
+keeps the two apart. -/
+scoped notation:15 Γ:15 " ⨾ " s:max " ∶ " A:16 => insert (s, A) (Γ : Finset _)
+
+/-- Displays `insert (s, A) Γ` as `Γ ⨾ s ∶ A`. The notation does not do so itself, because of
+its type ascription. -/
+@[scoped app_unexpander Insert.insert]
+meta def unexpandInsertSigned : Lean.PrettyPrinter.Unexpander
+  | `($_ ($s, $A) $Γ) => `($Γ ⨾ $s ∶ $A)
+  | _ => throw ()
 
 /-! ### Satisfaction and validity -/
 
