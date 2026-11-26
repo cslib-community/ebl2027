@@ -40,30 +40,32 @@ universe u
 
 namespace Cslib.Logic
 
+namespace Kleene
+
 variable {Atom : Type u} [DecidableEq Atom]
 
 /-- The atoms occurring in a proposition. -/
-def PL.Proposition.atoms : PL.Proposition Atom → Finset Atom
+def Formula.atoms : Formula Atom → Finset Atom
   | .atom x => {x}
-  | .falsum => ∅
+  | .not A => A.atoms
   | .and A B => A.atoms ∪ B.atoms
   | .or A B => A.atoms ∪ B.atoms
   | .imp A B => A.atoms ∪ B.atoms
 
-namespace Kleene
-
 open InferenceSystem
 
 /-- Valuations that agree on the atoms of a proposition give it the same value. -/
-theorem Valuation.eval_congr {v w : Valuation Atom} {A : PL.Proposition Atom}
+theorem Valuation.eval_congr {v w : Valuation Atom} {A : Formula Atom}
     (h : ∀ x ∈ A.atoms, v x = w x) : v.eval A = w.eval A := by
   induction A with
-  | atom x => exact h x (by simp [PL.Proposition.atoms])
-  | falsum => rfl
+  | atom x => exact h x (by simp [Formula.atoms])
+  | not A ihA =>
+    simp only [Valuation.eval]
+    rw [ihA fun x hx => h x (by simp [Formula.atoms, hx])]
   | and A B ihA ihB | or A B ihA ihB | imp A B ihA ihB =>
     simp only [Valuation.eval]
-    rw [ihA fun x hx => h x (by simp [PL.Proposition.atoms, hx]),
-      ihB fun x hx => h x (by simp [PL.Proposition.atoms, hx])]
+    rw [ihA fun x hx => h x (by simp [Formula.atoms, hx]),
+      ihB fun x hx => h x (by simp [Formula.atoms, hx])]
 
 namespace Sequent
 
@@ -102,7 +104,7 @@ instance : Decidable (DerivableIn SC Γ) := decidable_of_iff _ derivableIn_iff_v
 end Sequent
 
 /-- Consequence from finitely many premises is decidable. -/
-instance (Δ : Finset (PL.Proposition Atom)) (A : PL.Proposition Atom) :
+instance (Δ : Finset (Formula Atom)) (A : Formula Atom) :
     Decidable (Entails (↑Δ) A) :=
   decidable_of_iff _ Sequent.valid_ofEntailment_iff
 

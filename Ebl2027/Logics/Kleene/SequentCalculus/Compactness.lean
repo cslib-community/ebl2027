@@ -70,23 +70,23 @@ variable {Atom : Type u}
 /-! ### The space of valuations -/
 
 /-- The value of a proposition is continuous in the valuation. -/
-theorem Valuation.continuous_eval (A : PL.Proposition Atom) :
+theorem Valuation.continuous_eval (A : Formula Atom) :
     Continuous fun v : Valuation Atom => v.eval A := by
   induction A with
   | atom x => exact continuous_apply x
-  | falsum => exact continuous_const
+  | not A ihA => exact (continuous_of_discreteTopology (f := Value.not)).comp ihA
   | and A B ihA ihB =>
-    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1 ⊓ p.2)).comp
+    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1.and p.2)).comp
       (ihA.prodMk ihB)
   | or A B ihA ihB =>
-    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1 ⊔ p.2)).comp
+    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1.or p.2)).comp
       (ihA.prodMk ihB)
   | imp A B ihA ihB =>
-    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1ᶜ ⊔ p.2)).comp
+    exact (continuous_of_discreteTopology (f := fun p : Value × Value => p.1.imp p.2)).comp
       (ihA.prodMk ihB)
 
 /-- The valuations giving a proposition a fixed value form a clopen set. -/
-theorem Valuation.isClopen_setOf_eval_eq (A : PL.Proposition Atom) (s : Value) :
+theorem Valuation.isClopen_setOf_eval_eq (A : Formula Atom) (s : Value) :
     IsClopen {v : Valuation Atom | v.eval A = s} :=
   (isClopen_discrete {s}).preimage (Valuation.continuous_eval A)
 
@@ -116,12 +116,12 @@ theorem Sequent.exists_valid_subset_iff {S : Set (SignedFormula Atom)} :
 
 /-! ### Compactness for consequence and satisfiability -/
 
-variable {Γ : Set (PL.Proposition Atom)} {A : PL.Proposition Atom}
+variable {Γ : Set (Formula Atom)} {A : Formula Atom}
 
 /-- Compactness, for consequence: a proposition follows from a set of premises if and only if it
 follows from a finite subset. -/
 theorem entails_iff_exists_finset :
-    Entails Γ A ↔ ∃ Δ : Finset (PL.Proposition Atom), ↑Δ ⊆ Γ ∧ Entails (↑Δ) A := by
+    Entails Γ A ↔ ∃ Δ : Finset (Formula Atom), ↑Δ ⊆ Γ ∧ Entails (↑Δ) A := by
   classical
   constructor
   · intro h
@@ -159,14 +159,19 @@ theorem entails_iff_exists_finset :
     exact h v fun B hB => hv B (hΔ hB)
 
 /-- A set of propositions is satisfiable when some valuation satisfies all of them. -/
-def Satisfiable (Γ : Set (PL.Proposition Atom)) : Prop :=
+def Satisfiable (Γ : Set (Formula Atom)) : Prop :=
   ∃ v : Valuation Atom, ∀ B ∈ Γ, Satisfies v B
 
-/-- A set of propositions is unsatisfiable if and only if it entails the falsum. -/
-theorem not_satisfiable_iff_entails_bot : ¬Satisfiable Γ ↔ Entails Γ ⊥ := by
-  simp [Satisfiable, Entails, Satisfies]
+/-- A set of propositions is unsatisfiable if and only if it entails a contradiction `A ∧ ¬A`,
+which no valuation satisfies. -/
+theorem not_satisfiable_iff_entails_and_not (A : Formula Atom) :
+    ¬Satisfiable Γ ↔ Entails Γ (A ∧ ¬A) := by
+  have h (v : Valuation Atom) : ¬Satisfies v (A ∧ ¬A) := by
+    simp only [satisfies_iff, Valuation.eval_and, Valuation.eval_not]
+    cases v.eval A <;> decide
+  simp [Satisfiable, Entails, h]
 
-theorem Satisfiable.mono {Δ : Set (PL.Proposition Atom)} (h : Satisfiable Γ) (hsub : Δ ⊆ Γ) :
+theorem Satisfiable.mono {Δ : Set (Formula Atom)} (h : Satisfiable Γ) (hsub : Δ ⊆ Γ) :
     Satisfiable Δ :=
   let ⟨v, hv⟩ := h
   ⟨v, fun B hB => hv B (hsub hB)⟩
@@ -174,19 +179,24 @@ theorem Satisfiable.mono {Δ : Set (PL.Proposition Atom)} (h : Satisfiable Γ) (
 /-- Compactness, for satisfiability: a set of propositions is satisfiable if and only if every
 finite subset is. -/
 theorem satisfiable_iff_forall_finset :
-    Satisfiable Γ ↔ ∀ Δ : Finset (PL.Proposition Atom),
-      ↑Δ ⊆ Γ → Satisfiable (Δ : Set (PL.Proposition Atom)) := by
+    Satisfiable Γ ↔ ∀ Δ : Finset (Formula Atom),
+      ↑Δ ⊆ Γ → Satisfiable (Δ : Set (Formula Atom)) := by
   refine ⟨fun h Δ hΔ => h.mono hΔ, fun h => ?_⟩
   by_contra hΓ
-  obtain ⟨Δ, hΔ, hbot⟩ := entails_iff_exists_finset.1 (not_satisfiable_iff_entails_bot.1 hΓ)
-  exact not_satisfiable_iff_entails_bot.2 hbot (h Δ hΔ)
+  -- `Γ` is nonempty, since the empty set is satisfiable; take a contradiction over one of its
+  -- members.
+  obtain ⟨A, -⟩ : Γ.Nonempty := Set.ne_empty_iff_nonempty.1 fun he =>
+    hΓ ⟨fun _ => .unknown, by simp [he]⟩
+  obtain ⟨Δ, hΔ, hA⟩ :=
+    entails_iff_exists_finset.1 ((not_satisfiable_iff_entails_and_not A).1 hΓ)
+  exact (not_satisfiable_iff_entails_and_not A).2 hA (h Δ hΔ)
 
 /-! ### Strong completeness -/
 
 /-- Strong completeness: `Γ` entails `A` if and only if the sequent `[f,*: Δ], [t: A]` is
 derivable for some finite subset `Δ` of `Γ`. -/
 theorem entails_iff_exists_derivableIn [DecidableEq Atom] :
-    Entails Γ A ↔ ∃ Δ : Finset (PL.Proposition Atom),
+    Entails Γ A ↔ ∃ Δ : Finset (Formula Atom),
       ↑Δ ⊆ Γ ∧ DerivableIn SC (Sequent.ofEntailment Δ A) := by
   simp only [Sequent.derivableIn_ofEntailment_iff]
   exact entails_iff_exists_finset

@@ -55,55 +55,152 @@ open scoped Value
 
 variable {Atom : Type u}
 
+inductive Formula (Atom : Type u) : Type u where
+  | atom (x : Atom)
+  | not (A : Formula Atom)
+  | and (A B : Formula Atom)
+  | or (A B : Formula Atom)
+  | imp (A B : Formula Atom)
+deriving DecidableEq
+
+instance : HasNot (Formula Atom) := ⟨.not⟩
+instance : HasAnd (Formula Atom) := ⟨.and⟩
+instance : HasOr (Formula Atom) := ⟨.or⟩
+instance : HasImp (Formula Atom) := ⟨.imp⟩
+
+/-- Truth-table for `not`. -/
+def Value.not : Value → Value
+  | false   => true
+  | unknown => unknown
+  | true    => false
+
+/-- Truth-table for `and`. -/
+def Value.and : Value → Value → Value
+  | false,   false   => false
+  | false,   unknown => false
+  | false,   true    => false
+  | unknown, false   => false
+  | unknown, unknown => unknown
+  | unknown, true    => unknown
+  | true,    false   => false
+  | true,    unknown => unknown
+  | true,    true    => true
+
+/-- Truth-table for `or`. -/
+def Value.or : Value → Value → Value
+  | false,   false   => false
+  | false,   unknown => unknown
+  | false,   true    => true
+  | unknown, false   => unknown
+  | unknown, unknown => unknown
+  | unknown, true    => true
+  | true,    false   => true
+  | true,    unknown => true
+  | true,    true    => true
+
+/-- Truth-table for `imp`. -/
+def Value.imp : Value → Value → Value
+  | false,   false   => true
+  | false,   unknown => true
+  | false,   true    => true
+  | unknown, false   => unknown
+  | unknown, unknown => unknown
+  | unknown, true    => true
+  | true,    false   => false
+  | true,    unknown => unknown
+  | true,    true    => true
+
 /-- A valuation assigns a truth value to each atom. -/
 abbrev Valuation (Atom : Type u) := Atom → Value
 
-/-- Evaluation of a proposition under a valuation: the falsum as `false`, conjunction as meet,
-disjunction as join, and `A → B` as the join of the complement of `A` with `B`. -/
-def Valuation.eval (v : Valuation Atom) : PL.Proposition Atom → Value
-  | .atom p => v p
-  | .falsum => .false
-  | .and A B => v.eval A ⊓ v.eval B
-  | .or A B => v.eval A ⊔ v.eval B
-  | .imp A B => (v.eval A)ᶜ ⊔ v.eval B
+-- Evaluation of a formula under a valuation. -/
+def Valuation.eval (v : Valuation Atom) : Formula Atom → Value
+  | .atom x  => v x
+  | .not A   => (v.eval A).not
+  | .and A B => (v.eval A).and (v.eval B)
+  | .or A B  => (v.eval A).or (v.eval B)
+  | .imp A B => (v.eval A).imp (v.eval B)
 
 @[simp, scoped grind =]
-theorem Valuation.eval_atom (v : Valuation Atom) (p : Atom) : v.eval (.atom p) = v p := rfl
+theorem Valuation.eval_atom (v : Valuation Atom) (p : Atom) :
+    v.eval (.atom p) = v p := rfl
+
+theorem Valuation.eval_not (v : Valuation Atom) (A : Formula Atom) :
+    v.eval (¬ A) = (v.eval A).not := rfl
+
+theorem Valuation.eval_and (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∧ B) = (v.eval A).and (v.eval B) := rfl
+
+theorem Valuation.eval_or (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∨ B) = (v.eval A).or (v.eval B) := rfl
+
+theorem Valuation.eval_imp (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A → B) = (v.eval A).imp (v.eval B) := rfl
 
 @[simp, scoped grind =]
-theorem Valuation.eval_bot (v : Valuation Atom) : v.eval ⊥ = .false := rfl
+theorem Valuation.eval_not_eq_compl (v : Valuation Atom) (A : Formula Atom) :
+    v.eval (¬ A) = (v.eval A)ᶜ := by
+  rw [eval_not]; cases v.eval A <;> rfl
 
 @[simp, scoped grind =]
-theorem Valuation.eval_and (v : Valuation Atom) (A B : PL.Proposition Atom) :
-    v.eval (A ∧ B) = v.eval A ⊓ v.eval B := rfl
+theorem Valuation.eval_and_eq_meet (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∧ B) = v.eval A ⊓ v.eval B := by
+  rw [eval_and]; cases v.eval A <;> cases v.eval B <;> rfl
 
 @[simp, scoped grind =]
-theorem Valuation.eval_or (v : Valuation Atom) (A B : PL.Proposition Atom) :
-    v.eval (A ∨ B) = v.eval A ⊔ v.eval B := rfl
+theorem Valuation.eval_or_eq_join (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A ∨ B) = v.eval A ⊔ v.eval B := by
+  rw [eval_or]; cases v.eval A <;> cases v.eval B <;> rfl
 
 @[simp, scoped grind =]
-theorem Valuation.eval_imp (v : Valuation Atom) (A B : PL.Proposition Atom) :
-    v.eval (A → B) = (v.eval A)ᶜ ⊔ v.eval B := rfl
-
-/-- The defined negation `¬A := A → ⊥` is evaluated as the complement. -/
-@[simp, scoped grind =]
-theorem Valuation.eval_not (v : Valuation Atom) (A : PL.Proposition Atom) :
-    v.eval (¬A) = (v.eval A)ᶜ := Value.sup_false _
+theorem Valuation.eval_imp_eq_compl_join (v : Valuation Atom) (A B : Formula Atom) :
+    v.eval (A → B) = (v.eval A)ᶜ ⊔ v.eval B := by
+  rw [eval_imp]; cases v.eval A <;> cases v.eval B <;> rfl
 
 /-! ### Satisfaction and consequence -/
 
 /-- `Satisfies v A` means that `A` evaluates to `true` under the valuation `v`. -/
-def Satisfies (v : Valuation Atom) (A : PL.Proposition Atom) : Prop := v.eval A = .true
+def Satisfies (v : Valuation Atom) (A : Formula Atom) : Prop := v.eval A = .true
 
-theorem satisfies_iff {v : Valuation Atom} {A : PL.Proposition Atom} :
+theorem satisfies_iff {v : Valuation Atom} {A : Formula Atom} :
     Satisfies v A ↔ v.eval A = .true := Iff.rfl
 
+/-- `Tautology A` means that `A` evaluates to `true` under any valuation. -/
+def Tautology (A : Formula Atom) : Prop :=
+  ∀ v : Valuation Atom, v.eval A = .true
+
+/-- The strong Kleene logic has no tautologies. -/
+theorem not_tautology (A : Formula Atom) : ¬ Tautology A := by
+  unfold Tautology
+  have h : Valuation.eval (fun _ ↦ .unknown) A = .unknown := by
+    induction A <;> simp_all [Valuation.eval, Value.not, Value.and, Value.or, Value.imp]
+  intro contra; have := h ▸ contra _; contradiction
+
 /-- Consequence: every valuation satisfying all the premises satisfies the conclusion. -/
-def Entails (Γ : Set (PL.Proposition Atom)) (A : PL.Proposition Atom) : Prop :=
+def Entails (Γ : Set (Formula Atom)) (A : Formula Atom) : Prop :=
   ∀ v : Valuation Atom, (∀ B ∈ Γ, Satisfies v B) → Satisfies v A
 
-theorem entails_iff {Γ : Set (PL.Proposition Atom)} {A : PL.Proposition Atom} :
+theorem entails_iff {Γ : Set (Formula Atom)} {A : Formula Atom} :
     Entails Γ A ↔ ∀ v : Valuation Atom, (∀ B ∈ Γ, v.eval B = .true) → v.eval A = .true :=
   Iff.rfl
+
+theorem entails_and_left (A B : Formula Atom) : Entails {A ∧ B} A := by
+  simp [Entails, Satisfies]; grind
+
+theorem entails_and_right (A B : Formula Atom) : Entails {A ∧ B} B := by
+  simp [Entails, Satisfies]
+
+theorem entails_self_and (A : Formula Atom) : Entails {A} (A ∧ A) := by
+  simp [Entails, Satisfies]
+
+theorem entails_self_or (A : Formula Atom) : Entails {A} (A ∨ A) := by
+  simp [Entails, Satisfies]
+
+/-- Equivalence: consequence in both directions. -/
+def Equiv (A B : Formula Atom) : Prop :=
+  Entails {A} B ↔ Entails {B} A
+
+theorem equiv_imp (A B : Formula Atom) : Equiv (A → B) (¬A ∨ B) := by
+  constructor <;> simp [Entails, Satisfies]
 
 end Cslib.Logic.Kleene
