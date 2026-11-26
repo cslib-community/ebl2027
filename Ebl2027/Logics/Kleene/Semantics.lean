@@ -9,16 +9,12 @@ module
 public import Cslib.Logics.Kleene.Basic
 public import Cslib.Logics.Propositional.Defs
 
-/-! # Kleene semantics for propositional logic
+/-! # Syntax and semantics of Strong Kleene logic (K3)
 
-Propositions of CSLib's propositional logic (`PL.Proposition`) are evaluated in `Kleene.Value` by
-the strong truth tables of Kleene's three-valued logic (K3) [Kleene1952]: the falsum `⊥` is
-`false`, conjunction is the meet `⊓`, disjunction is the join `⊔`, and `A → B` has the value
-`aᶜ ⊔ b`, where `a` and `b` are the values of `A` and `B`. Negation is the defined connective
-`¬A := A → ⊥`, and since `aᶜ ⊔ false = aᶜ` it is evaluated as the complement.
-
-These are the truth tables of Definition 2 of [Multlog2024], which has a primitive negation and
-no falsum.
+Formulas of Kleene's propositional logic (`Kleene.Formula`) are evaluated in `Kleene.Value` by the
+strong truth tables of Kleene's three-valued logic (K3) [Kleene1952]: the negation is complement
+`ᶜ`, `false`, conjunction is the meet `⊓`, disjunction is the join `⊔`, and `A → B` has the value
+`aᶜ ⊔ b`, where `a` and `b` are the values of `A` and `B`.
 
 ## Implementation notes
 
@@ -34,10 +30,12 @@ with the same names, types and meaning, so as not to copy that framework as well
 
 ## Main definitions
 
+- `Kleene.Formula`: formulas of Kleene logic.
 - `Kleene.Valuation`: valuations of atoms in `Kleene.Value`.
-- `Kleene.Valuation.eval`: evaluation of a proposition under a valuation.
-- `Kleene.Satisfies`: satisfaction of a proposition by a valuation.
-- `Kleene.Entails`: consequence, from a set of premises.
+- `Kleene.Valuation.eval`: evaluation of a formula under a valuation.
+- `Kleene.Satisfies`: satisfaction of a formula by a valuation.
+- `Kleene.Entails`: semantical consequence, from a set of premises.
+- `Kleene.Equiv`': semantical equivalence of two formulas.
 
 ## References
 
@@ -47,13 +45,11 @@ with the same names, types and meaning, so as not to copy that framework as well
 
 @[expose] public section
 
-universe u
+universe u v
 
 namespace Cslib.Logic.Kleene
 
-open scoped Value
-
-variable {Atom : Type u}
+variable {Atom : Type u} {Atom' : Type v}
 
 /-- A formula of Kleene logic. -/
 inductive Formula (Atom : Type u) : Type u where
@@ -73,6 +69,14 @@ instance : HasNot (Formula Atom) := ⟨.not⟩
 instance : HasAnd (Formula Atom) := ⟨.and⟩
 instance : HasOr (Formula Atom) := ⟨.or⟩
 instance : HasImp (Formula Atom) := ⟨.imp⟩
+
+/-- Substitute atoms in a formula for a formula, possibly changing the atomic language. -/
+def Formula.subst (s : Atom → Formula Atom') : Formula Atom → Formula Atom'
+  | atom x  => s x
+  | not A   => ¬ (A.subst s)
+  | and A B => (A.subst s) ∧ (B.subst s)
+  | or A B  => (A.subst s) ∨ (B.subst s)
+  | imp A B => (A.subst s) → (B.subst s)
 
 /-- Truth-table for `not`. -/
 def Value.not : Value → Value
@@ -147,6 +151,14 @@ theorem Valuation.eval_or (v : Valuation Atom) (A B : Formula Atom) :
 theorem Valuation.eval_imp (v : Valuation Atom) (A B : Formula Atom) :
     v.eval (A → B) = (v.eval A)ᶜ ⊔ v.eval B := rfl
 
+/-- Evaluation of a formula under a valuation, by the truth-tables. -/
+def Valuation.eval' (v : Valuation Atom) : Formula Atom → Value
+  | .atom x  => v x
+  | .not A   => (v.eval' A).not
+  | .and A B => (v.eval' A).and (v.eval' B)
+  | .or A B  => (v.eval' A).or (v.eval' B)
+  | .imp A B => (v.eval' A).imp (v.eval' B)
+
 theorem Valuation.eval_not' (v : Valuation Atom) (A : Formula Atom) :
     v.eval (¬ A) = (v.eval A).not := by
   rw [eval_not]; cases v.eval A <;> rfl
@@ -163,6 +175,19 @@ theorem Valuation.eval_imp' (v : Valuation Atom) (A B : Formula Atom) :
     v.eval (A → B) = (v.eval A).imp (v.eval B) := by
   rw [eval_imp]; cases v.eval A <;> cases v.eval B <;> rfl
 
+theorem Valuation.eval_eq_eval' (v : Valuation Atom) (A : Formula Atom) :
+    v.eval A = v.eval' A := by
+  induction A with
+  | atom x => rfl
+  | not A hA => rw [eval', ← hA]; apply eval_not'
+  | and A B hA hB => rw [eval', ← hA, ← hB]; apply eval_and'
+  | or A B hA hB => rw [eval', ← hA, ← hB]; apply eval_or'
+  | imp A B hA hB => rw [eval', ← hA, ← hB]; apply eval_imp'
+
+theorem Valuation.eval_subst (w : Valuation Atom') (s : Atom → Formula Atom') (A : Formula Atom) :
+    w.eval (A.subst s) = Valuation.eval (fun x ↦ w.eval (s x)) A := by
+  induction A <;> simp_all [Formula.subst, Valuation.eval]
+
 /-! ### Satisfaction and consequence -/
 
 /-- `Satisfies v A` means that `A` evaluates to `true` under the valuation `v`. -/
@@ -171,11 +196,17 @@ def Satisfies (v : Valuation Atom) (A : Formula Atom) : Prop := v.eval A = .true
 theorem satisfies_iff {v : Valuation Atom} {A : Formula Atom} :
     Satisfies v A ↔ v.eval A = .true := Iff.rfl
 
+theorem satisfies_subst {v : Valuation Atom} {w : Valuation Atom'} {s : Atom → Formula Atom'}
+    (h : ∀ x, w.eval (s x) = v x) (A : Formula Atom) :
+    Satisfies w (A.subst s) ↔ Satisfies v A := by
+  have hv : (fun x ↦ w.eval (s x)) = v := funext h
+  rw [satisfies_iff, satisfies_iff, Valuation.eval_subst, hv]
+
 /-- `Tautology A` means that `A` evaluates to `true` under any valuation. -/
 def Tautology (A : Formula Atom) : Prop :=
   ∀ v : Valuation Atom, v.eval A = .true
 
-/-- The strong Kleene logic has no tautologies. -/
+/-- The Strong Kleene logic has no tautologies. -/
 theorem not_tautology (A : Formula Atom) : ¬ Tautology A := by
   unfold Tautology
   have h : Valuation.eval (fun _ ↦ .unknown) A = .unknown := by
@@ -189,6 +220,14 @@ def Entails (Γ : Set (Formula Atom)) (A : Formula Atom) : Prop :=
 theorem entails_iff {Γ : Set (Formula Atom)} {A : Formula Atom} :
     Entails Γ A ↔ ∀ v : Valuation Atom, (∀ B ∈ Γ, v.eval B = .true) → v.eval A = .true :=
   Iff.rfl
+
+theorem entails_subst_of_entails
+    {Γ : Set (Formula Atom)} {A : Formula Atom} (s : Atom → Formula Atom')
+    (h : Entails Γ A) : Entails (Formula.subst s '' Γ) (A.subst s) := by
+  intro w hw; rw [satisfies_iff, Valuation.eval_subst]
+  apply h (fun x ↦ w.eval (s x)); intro _ hB
+  rw [satisfies_iff, ← Valuation.eval_subst]
+  apply hw _ ⟨_, hB, rfl⟩
 
 theorem entails_and_left (A B : Formula Atom) : Entails {A ∧ B} A := by
   simp [Entails, Satisfies]; grind
@@ -205,6 +244,15 @@ theorem entails_self_or (A : Formula Atom) : Entails {A} (A ∨ A) := by
 /-- Equivalence: consequence in both directions. -/
 def Equiv (A B : Formula Atom) : Prop :=
   Entails {A} B ∧ Entails {B} A
+
+theorem equiv_subst_of_equiv
+    {A B : Formula Atom} (s : Atom → Formula Atom') (h : Equiv A B) :
+    Equiv (A.subst s) (B.subst s) := by
+  obtain ⟨hAB, hBA⟩ := h
+  have hAB' := entails_subst_of_entails s hAB
+  have hBA' := entails_subst_of_entails s hBA
+  rw [Set.image_singleton] at hAB' hBA'
+  exact ⟨hAB', hBA'⟩
 
 theorem equiv_imp (A B : Formula Atom) : Equiv (A → B) (¬A ∨ B) := by
   constructor <;> simp [Entails, Satisfies]
