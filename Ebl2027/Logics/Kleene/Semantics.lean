@@ -198,7 +198,7 @@ theorem entails_self_or (A : Formula Atom) : Entails {A} (A ∨ A) := by
 
 /-- Equivalence: consequence in both directions. -/
 def Equiv (A B : Formula Atom) : Prop :=
-  Entails {A} B ↔ Entails {B} A
+  Entails {A} B ∧ Entails {B} A
 
 theorem equiv_imp (A B : Formula Atom) : Equiv (A → B) (¬A ∨ B) := by
   constructor <;> simp [Entails, Satisfies]
