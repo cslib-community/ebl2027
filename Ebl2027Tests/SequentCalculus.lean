@@ -82,7 +82,7 @@ example : Sequent.Valid ([(𝐟, ¬p), (𝐮, p), (𝐟, p)] : Sequent ℕ) := n
 example : Derivation ([(𝐭, q), (𝐭, p), (𝐮, p), (𝐟, p)] : Sequent ℕ) :=
   .weak 𝐭 q (.ax p)
 
-/-- Exchange swaps the last two signed formulas. -/
+/-- Exchange swaps the two signed formulas at the head. -/
 example : Derivation ([(𝐮, p), (𝐭, p), (𝐟, p)] : Sequent ℕ) :=
   .exch [] (.ax p)
 
@@ -95,7 +95,7 @@ example : Derivation ([(𝐭, p), (𝐮, p), (𝐟, p)] : Sequent ℕ) :=
   .contr (.weak 𝐭 p (.ax p))
 
 /-- Cut on `p`, under the signs `f` and `*`, from two derivations of `[f: p], [*: p], [t: p]`
-with the cut formula moved to the active end by exchanges. -/
+with the cut formula moved to the head by exchanges. -/
 def cutExample : Derivation ([(𝐭, p), (𝐟, p), (𝐭, p), (𝐮, p)] : Sequent ℕ) :=
   .cut p (s := 𝐟) (t := 𝐮) (by decide)
     (.exch [] (.exch [(𝐭, p)] (.ax p)))
