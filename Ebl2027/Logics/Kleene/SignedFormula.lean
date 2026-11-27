@@ -52,9 +52,10 @@ occurring in the set.
 
 - `𝐟`, `𝐮`, `𝐭`: the signs `Value.false`, `Value.unknown` and `Value.true`, written `f`, `*` and
   `t` in [Multlog2024].
-- `Γ ⨾ s ∶ A`: the finite set `Γ` extended by `A` signed with `s`, written `Γ, [s: A]` in
-  [Multlog2024]. The notation associates to the left, so that `Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B` is
-  `Γ, [*,t: B]`. The sequent calculus uses the same notation for sequents.
+
+A signed formula is written as the pair `(s, A)`, and `insert (s, A) Γ` is the finite set written
+`Γ, [s: A]` in [Multlog2024]. The formula inserted last is the rightmost one there, so that
+`insert (𝐭, B) (insert (𝐮, B) Γ)` is `Γ, [*,t: B]`.
 
 ## References
 
@@ -75,20 +76,6 @@ abbrev SignedFormula (Atom : Type u) := Value × Formula Atom
 scoped notation "𝐟" => Value.false
 scoped notation "𝐮" => Value.unknown
 scoped notation "𝐭" => Value.true
-
-/-- `Γ ⨾ s ∶ A` is the finite set `Γ` of signed formulas extended by the formula `A` signed with
-`s`. It is written `Γ, [s: A]` in [Multlog2024].
-
-The sequent calculus has the same notation for sequents, which are lists. The type ascription
-keeps the two apart. -/
-scoped notation:15 Γ:15 " ⨾ " s:max " ∶ " A:16 => insert (s, A) (Γ : Finset _)
-
-/-- Displays `insert (s, A) Γ` as `Γ ⨾ s ∶ A`. The notation does not do so itself, because of
-its type ascription. -/
-@[scoped app_unexpander Insert.insert]
-meta def unexpandInsertSigned : Lean.PrettyPrinter.Unexpander
-  | `($_ ($s, $A) $Γ) => `($Γ ⨾ $s ∶ $A)
-  | _ => throw ()
 
 /-! ### Satisfaction and validity -/
 
@@ -120,7 +107,7 @@ theorem satisfies_singleton : Satisfies v {(s, A)} ↔ v.eval A = s := by
   simp [Satisfies]
 
 @[simp]
-theorem satisfies_insert : Satisfies v (Γ ⨾ s ∶ A) ↔ v.eval A = s ∨ Satisfies v Γ := by
+theorem satisfies_insert : Satisfies v (insert (s, A) Γ) ↔ v.eval A = s ∨ Satisfies v Γ := by
   simp [Satisfies]
 
 @[simp]

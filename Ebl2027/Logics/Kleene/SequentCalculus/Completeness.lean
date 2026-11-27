@@ -140,9 +140,9 @@ theorem Valid.exists_cutFree (h : Valid Δ) : ∃ d : Derivation Δ, d.CutFree :
   -- Move the compound signed formula `(s, C)` to the head, and reduce it by the rule for its
   -- connective and sign.
   have hperm := List.perm_cons_erase hp
-  suffices ∃ d : Derivation (Δ.erase (s, C) ⨾ s ∶ C), d.CutFree from
+  suffices ∃ d : Derivation ((s, C) :: Δ.erase (s, C)), d.CutFree from
     Derivation.exists_cutFree_of_perm hperm.symm this
-  have h' : Valid (Δ.erase (s, C) ⨾ s ∶ C) := h.mono hperm.subset
+  have h' : Valid ((s, C) :: Δ.erase (s, C)) := h.mono hperm.subset
   have hw : Kleene.weight C + weight (Δ.erase (s, C)) = weight Δ := weight_erase hp
   have lt₁ {q : SignedFormula Atom} (hq : Kleene.weight q.2 < Kleene.weight C) :
       weight (q :: Δ.erase (s, C)) < weight Δ := by
@@ -251,7 +251,7 @@ variable {Δ : List (Formula Atom)} {A : Formula Atom}
 /-- The sequent `[f,*: Δ], [t: A]`: each premise in `Δ` signed with `false` and with `unknown`,
 and the conclusion `A` signed with `true`. -/
 def ofEntailment (Δ : List (Formula Atom)) (A : Formula Atom) : Sequent Atom :=
-  (Δ.map (Prod.mk .false) ++ Δ.map (Prod.mk .unknown)) ⨾ .true ∶ A
+  (.true, A) :: (Δ.map (Prod.mk .false) ++ Δ.map (Prod.mk .unknown))
 
 /-- The signed formulas of the sequent `[f,*: Δ], [t: A]`. -/
 theorem toFinset_ofEntailment [DecidableEq Atom] :

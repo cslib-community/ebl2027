@@ -60,7 +60,8 @@ elimination, and for elimination rules by sign: `andEU` is the rule `∧e:*`.
 
 - `Γ ⊢ Δ`: the judgement with context `Γ` and conclusions `Δ`.
 
-The notation `𝐟`, `𝐮`, `𝐭` and `Γ ⨾ s ∶ A` is that of signed formulas.
+The notation `𝐟`, `𝐮`, `𝐭` is that of signed formulas. The context `Γ, [s: A]` of [Multlog2024]
+is `insert (s, A) Γ`.
 
 ## References
 
@@ -95,17 +96,17 @@ inductive Derivation : Ctx Atom → Finset (Formula Atom) → Type u where
       (hf : (𝐟, A) ∈ Γ) (hu : (𝐮, A) ∈ Γ) (ht : A ∈ Δ) : Derivation Γ Δ
   /-- The rule `¬i:t`. -/
   | notI {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A) Δ →
+      Derivation (insert (𝐟, A) Γ) Δ →
       Derivation Γ (insert (¬A) Δ)
   /-- The rule `¬e:f`. -/
   | notEF {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A : Formula Atom} :
-      Derivation (Γ ⨾ 𝐮 ∶ ¬A) (insert (¬A) Δ) →
+      Derivation (insert (𝐮, ¬A) Γ) (insert (¬A) Δ) →
       Derivation Γ (insert A Δ) →
       Derivation Γ Δ
   /-- The rule `¬e:*`. -/
   | notEU {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ ¬A) (insert (¬A) Δ) →
-      Derivation (Γ ⨾ 𝐮 ∶ A) Δ →
+      Derivation (insert (𝐟, ¬A) Γ) (insert (¬A) Δ) →
+      Derivation (insert (𝐮, A) Γ) Δ →
       Derivation Γ Δ
   /-- The rule `∧i:t`. -/
   | andI {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
@@ -114,15 +115,15 @@ inductive Derivation : Ctx Atom → Finset (Formula Atom) → Type u where
       Derivation Γ (insert (A ∧ B) Δ)
   /-- The rule `∧e:f`. -/
   | andEF {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐮 ∶ A ∧ B) (insert (A ∧ B) Δ) →
-      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐟 ∶ B) Δ →
+      Derivation (insert (𝐮, A ∧ B) Γ) (insert (A ∧ B) Δ) →
+      Derivation (insert (𝐟, B) (insert (𝐟, A) Γ)) Δ →
       Derivation Γ Δ
   /-- The rule `∧e:*`. -/
   | andEU {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A ∧ B) (insert (A ∧ B) Δ) →
-      Derivation (Γ ⨾ 𝐮 ∶ B) (insert B Δ) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) Δ →
-      Derivation (Γ ⨾ 𝐮 ∶ A) (insert A Δ) →
+      Derivation (insert (𝐟, A ∧ B) Γ) (insert (A ∧ B) Δ) →
+      Derivation (insert (𝐮, B) Γ) (insert B Δ) →
+      Derivation (insert (𝐮, B) (insert (𝐮, A) Γ)) Δ →
+      Derivation (insert (𝐮, A) Γ) (insert A Δ) →
       Derivation Γ Δ
   /-- The rule `∨i:t`. -/
   | orI {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
@@ -130,33 +131,33 @@ inductive Derivation : Ctx Atom → Finset (Formula Atom) → Type u where
       Derivation Γ (insert (A ∨ B) Δ)
   /-- The rule `∨e:f`. -/
   | orEF {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐮 ∶ A ∨ B) (insert (A ∨ B) Δ) →
-      Derivation (Γ ⨾ 𝐟 ∶ B) Δ →
-      Derivation (Γ ⨾ 𝐟 ∶ A) Δ →
+      Derivation (insert (𝐮, A ∨ B) Γ) (insert (A ∨ B) Δ) →
+      Derivation (insert (𝐟, B) Γ) Δ →
+      Derivation (insert (𝐟, A) Γ) Δ →
       Derivation Γ Δ
   /-- The rule `∨e:*`. -/
   | orEU {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A ∨ B) (insert (A ∨ B) Δ) →
-      Derivation (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) Δ →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) Δ →
-      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐮 ∶ A) Δ →
+      Derivation (insert (𝐟, A ∨ B) Γ) (insert (A ∨ B) Δ) →
+      Derivation (insert (𝐮, B) (insert (𝐟, B) Γ)) Δ →
+      Derivation (insert (𝐮, B) (insert (𝐮, A) Γ)) Δ →
+      Derivation (insert (𝐮, A) (insert (𝐟, A) Γ)) Δ →
       Derivation Γ Δ
   /-- The rule `→i:t`. -/
   | impI {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A) (insert B Δ) →
+      Derivation (insert (𝐟, A) Γ) (insert B Δ) →
       Derivation Γ (insert (A → B) Δ)
   /-- The rule `→e:f`. -/
   | impEF {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐮 ∶ A → B) (insert (A → B) Δ) →
-      Derivation (Γ ⨾ 𝐟 ∶ B) Δ →
+      Derivation (insert (𝐮, A → B) Γ) (insert (A → B) Δ) →
+      Derivation (insert (𝐟, B) Γ) Δ →
       Derivation Γ (insert A Δ) →
       Derivation Γ Δ
   /-- The rule `→e:*`. -/
   | impEU {Γ : Ctx Atom} {Δ : Finset (Formula Atom)} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A → B) (insert (A → B) Δ) →
-      Derivation (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) Δ →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) Δ →
-      Derivation (Γ ⨾ 𝐮 ∶ A) (insert A Δ) →
+      Derivation (insert (𝐟, A → B) Γ) (insert (A → B) Δ) →
+      Derivation (insert (𝐮, B) (insert (𝐟, B) Γ)) Δ →
+      Derivation (insert (𝐮, B) (insert (𝐮, A) Γ)) Δ →
+      Derivation (insert (𝐮, A) Γ) (insert A Δ) →
       Derivation Γ Δ
 
 /-- A judgement `Γ ⊢ Δ`: a context together with a finite set of conclusions. -/
