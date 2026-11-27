@@ -19,8 +19,10 @@ The proof goes through the sequent calculus. A sequent is read as a judgement, w
 signed `f` or `*` as the assumptions and its formulas signed `t` as the conclusions. A cut-free
 derivation of the sequent is then translated rule by rule: a rule for the sign `t` is the
 introduction rule, and a rule for the sign `f` or `*` is the elimination rule for that sign, with
-its major premise an assumption. Completeness of natural deduction follows from the completeness
-of the sequent calculus without cut.
+its major premise an assumption. A sequent is a list, and the assumptions and conclusions of a
+judgement are finite sets, so the structural rules of the sequent calculus are translated by
+weakening. Completeness of natural deduction follows from the completeness of the sequent
+calculus without cut.
 
 ## Main definitions
 
@@ -68,15 +70,14 @@ variable {Atom : Type u} [DecidableEq Atom]
 /-! ### Sequents as judgements -/
 
 /-- The assumptions of the judgement of a sequent: its signed formulas not signed `t`. -/
-def assumptions (S : Sequent Atom) : Ctx Atom := S.filter (·.1 ≠ 𝐭)
+def assumptions (S : Sequent Atom) : Ctx Atom := S.toFinset.filter (·.1 ≠ 𝐭)
 
 /-- The conclusions of the judgement of a sequent: its formulas signed `t`. -/
 def conclusions (S : Sequent Atom) : Finset (Formula Atom) :=
-  (S.filter (·.1 = 𝐭)).image Prod.snd
+  (S.toFinset.filter (·.1 = 𝐭)).image Prod.snd
 
 variable {S S' : Sequent Atom} {s : Value} {A B : Formula Atom}
 
-omit [DecidableEq Atom] in
 @[simp]
 theorem mem_assumptions {p : SignedFormula Atom} : p ∈ assumptions S ↔ p ∈ S ∧ p.1 ≠ 𝐭 := by
   simp [assumptions]
@@ -85,37 +86,36 @@ theorem mem_assumptions {p : SignedFormula Atom} : p ∈ assumptions S ↔ p ∈
 theorem mem_conclusions : A ∈ conclusions S ↔ (𝐭, A) ∈ S := by
   simp [conclusions]
 
-omit [DecidableEq Atom] in
-theorem assumptions_mono (h : S ⊆ S') : assumptions S ⊆ assumptions S' :=
-  Finset.filter_subset_filter _ h
+theorem assumptions_mono (h : S ⊆ S') : assumptions S ⊆ assumptions S' := fun _ hp =>
+  mem_assumptions.2 ⟨h (mem_assumptions.1 hp).1, (mem_assumptions.1 hp).2⟩
 
-theorem conclusions_mono (h : S ⊆ S') : conclusions S ⊆ conclusions S' :=
-  Finset.image_subset_image (Finset.filter_subset_filter _ h)
+theorem conclusions_mono (h : S ⊆ S') : conclusions S ⊆ conclusions S' := fun _ hA =>
+  mem_conclusions.2 (h (mem_conclusions.1 hA))
 
-theorem assumptions_insert_false : assumptions (S ⨾ 𝐟 ∶ A) = (assumptions S ⨾ 𝐟 ∶ A) := by
+theorem assumptions_cons_false : assumptions (S ⨾ 𝐟 ∶ A) = (assumptions S ⨾ 𝐟 ∶ A) := by
   simp [assumptions, Finset.filter_insert]
 
-theorem assumptions_insert_unknown : assumptions (S ⨾ 𝐮 ∶ A) = (assumptions S ⨾ 𝐮 ∶ A) := by
+theorem assumptions_cons_unknown : assumptions (S ⨾ 𝐮 ∶ A) = (assumptions S ⨾ 𝐮 ∶ A) := by
   simp [assumptions, Finset.filter_insert]
 
-theorem assumptions_insert_true : assumptions (S ⨾ 𝐭 ∶ A) = assumptions S := by
+theorem assumptions_cons_true : assumptions (S ⨾ 𝐭 ∶ A) = assumptions S := by
   simp [assumptions, Finset.filter_insert]
 
-theorem conclusions_insert_false : conclusions (S ⨾ 𝐟 ∶ A) = conclusions S := by
+theorem conclusions_cons_false : conclusions (S ⨾ 𝐟 ∶ A) = conclusions S := by
   simp [conclusions, Finset.filter_insert]
 
-theorem conclusions_insert_unknown : conclusions (S ⨾ 𝐮 ∶ A) = conclusions S := by
+theorem conclusions_cons_unknown : conclusions (S ⨾ 𝐮 ∶ A) = conclusions S := by
   simp [conclusions, Finset.filter_insert]
 
-theorem conclusions_insert_true : conclusions (S ⨾ 𝐭 ∶ A) = insert A (conclusions S) := by
+theorem conclusions_cons_true : conclusions (S ⨾ 𝐭 ∶ A) = insert A (conclusions S) := by
   simp [conclusions, Finset.filter_insert]
 
 /-! ### Translation of cut-free derivations -/
 
 /-- Rewrites the assumptions and conclusions of a sequent extended by signed formulas. -/
 local macro "judgement_simp" " at " hs:(ppSpace colGt ident)+ : tactic => `(tactic|
-  simp only [assumptions_insert_false, assumptions_insert_unknown, assumptions_insert_true,
-    conclusions_insert_false, conclusions_insert_unknown, conclusions_insert_true] at $hs* ⊢)
+  simp only [assumptions_cons_false, assumptions_cons_unknown, assumptions_cons_true,
+    conclusions_cons_false, conclusions_cons_unknown, conclusions_cons_true] at $hs* ⊢)
 
 /-- The judgement of a sequent with a cut-free derivation is derivable in natural deduction.
 
@@ -126,8 +126,18 @@ theorem derivableIn_of_cutFree (d : Kleene.Derivation S) (h : d.CutFree) :
     DerivableIn ND (assumptions S ⊢ conclusions S) := by
   induction d with
   | ax A => exact ⟨.ass (A := A) (by simp) (by simp) (by simp)⟩
-  | weak hsub _ ih =>
+  | @weak Γ s A _ ih =>
     obtain ⟨e⟩ := ih h
+    have hsub : Γ ⊆ (Γ ⨾ s ∶ A) := List.subset_cons_self _ _
+    exact ⟨e.weaken (assumptions_mono hsub) (conclusions_mono hsub)⟩
+  | @exch Γ Δ p q _ ih =>
+    obtain ⟨e⟩ := ih h
+    have hsub : Δ ++ p :: q :: Γ ⊆ Δ ++ q :: p :: Γ :=
+      (List.Perm.append_left Δ (.swap _ _ _)).subset
+    exact ⟨e.weaken (assumptions_mono hsub) (conclusions_mono hsub)⟩
+  | @contr Γ s A _ ih =>
+    obtain ⟨e⟩ := ih h
+    have hsub : (Γ ⨾ s ∶ A ⨾ s ∶ A) ⊆ (Γ ⨾ s ∶ A) := by simp
     exact ⟨e.weaken (assumptions_mono hsub) (conclusions_mono hsub)⟩
   | cut => exact h.elim
   | @notF Γ A _ ih =>
@@ -244,12 +254,17 @@ theorem valid_toSigned_iff {J : Judgement Atom} : Signed.Valid J.toSigned ↔ Va
 /-- Completeness: a valid judgement whose assumptions are signed `f` or `*` is derivable. -/
 theorem Valid.derivableIn (h : Valid (Γ ⊢ Δ)) (hΓ : ∀ p ∈ Γ, p.1 ≠ 𝐭) :
     DerivableIn ND (Γ ⊢ Δ) := by
-  obtain ⟨d, hd⟩ := (Sequent.valid_iff_signed.2 (valid_toSigned_iff.2 h)).exists_cutFree
+  -- A sequent with the signed formulas of the judgement, listed in some order.
+  have hvalid : Sequent.Valid (toSigned (Γ ⊢ Δ)).toList :=
+    Sequent.valid_iff_signed.2 (by rw [Finset.toList_toFinset]; exact valid_toSigned_iff.2 h)
+  obtain ⟨d, hd⟩ := hvalid.exists_cutFree
   obtain ⟨e⟩ := derivableIn_of_cutFree d hd
   refine ⟨e.weaken (fun p hp => ?_) (fun A hA => ?_)⟩
-  · simp only [toSigned, mem_assumptions, Finset.mem_union, Finset.mem_image] at hp
+  · simp only [toSigned, mem_assumptions, Finset.mem_toList, Finset.mem_union,
+      Finset.mem_image] at hp
     grind
-  · simp only [toSigned, mem_conclusions, Finset.mem_union, Finset.mem_image] at hA
+  · simp only [toSigned, mem_conclusions, Finset.mem_toList, Finset.mem_union,
+      Finset.mem_image] at hA
     grind
 
 end Judgement

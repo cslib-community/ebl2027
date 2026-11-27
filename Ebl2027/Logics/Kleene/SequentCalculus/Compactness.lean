@@ -44,7 +44,7 @@ finite subcover is a valid finite subset. There is no restriction on the type of
 - `Kleene.satisfiable_iff_forall_finset`: a set of propositions is satisfiable if and only if
   every finite subset is.
 - `Kleene.entails_iff_exists_derivableIn`: strong completeness. `Γ` entails `A` if and only if
-  the sequent `[f,*: Δ], [t: A]` is derivable for some finite subset `Δ` of `Γ`.
+  the sequent `[f,*: Δ], [t: A]` is derivable for some list `Δ` of members of `Γ`.
 
 ## Implementation notes
 
@@ -52,7 +52,7 @@ The compactness theorems are statements about the semantics, and do not assume t
 atoms is decidable.
 
 Strong completeness suggests defining derivability from a set of premises, as derivability of
-`[f,*: Δ], [t: A]` for some finite subset `Δ`, and showing that it is a consequence relation in
+`[f,*: Δ], [t: A]` for some list `Δ` of them, and showing that it is a consequence relation in
 the sense of [CSLib PR #1216](https://github.com/leanprover/cslib/pull/1216). This is left until
 that PR is merged.
 -/
@@ -194,11 +194,17 @@ theorem satisfiable_iff_forall_finset :
 /-! ### Strong completeness -/
 
 /-- Strong completeness: `Γ` entails `A` if and only if the sequent `[f,*: Δ], [t: A]` is
-derivable for some finite subset `Δ` of `Γ`. -/
-theorem entails_iff_exists_derivableIn [DecidableEq Atom] :
-    Entails Γ A ↔ ∃ Δ : Finset (Formula Atom),
-      ↑Δ ⊆ Γ ∧ DerivableIn SC (Sequent.ofEntailment Δ A) := by
+derivable for some list `Δ` of members of `Γ`. -/
+theorem entails_iff_exists_derivableIn :
+    Entails Γ A ↔ ∃ Δ : List (Formula Atom),
+      (∀ B ∈ Δ, B ∈ Γ) ∧ DerivableIn SC (Sequent.ofEntailment Δ A) := by
   simp only [Sequent.derivableIn_ofEntailment_iff]
-  exact entails_iff_exists_finset
+  rw [entails_iff_exists_finset]
+  constructor
+  · rintro ⟨Δ, hΔ, h⟩
+    exact ⟨Δ.toList, fun B hB => hΔ (Finset.mem_toList.1 hB), by simpa using h⟩
+  · rintro ⟨Δ, hΔ, h⟩
+    classical
+    exact ⟨Δ.toFinset, fun B hB => hΔ B (List.mem_toFinset.1 hB), by simpa using h⟩
 
 end Cslib.Logic.Kleene

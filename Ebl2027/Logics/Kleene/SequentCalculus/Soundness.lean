@@ -31,17 +31,19 @@ namespace Cslib.Logic.Kleene
 
 open InferenceSystem Sequent
 
-variable {Atom : Type u} [DecidableEq Atom] {Γ : Sequent Atom}
+variable {Atom : Type u} {Γ : Sequent Atom}
 
 /-- Soundness: the end-sequent of a derivation is valid. -/
 theorem Derivation.valid (d : Derivation Γ) : Sequent.Valid Γ := by
   intro v
   induction d with
   | ax A => cases h : v.eval A <;> simp [h]
-  | weak h _ ih => exact ih.mono h
+  | weak s A _ ih => exact ih.mono (List.subset_cons_self _ _)
+  | exch Δ _ ih => exact ih.mono (List.Perm.append_left Δ (.swap _ _ _)).subset
+  | contr _ ih => exact ih.mono (by simp)
   | @cut Γ Δ s t A h _ _ ih₁ ih₂ =>
-    rw [satisfies_insert] at ih₁ ih₂
-    rw [satisfies_union]
+    rw [satisfies_cons] at ih₁ ih₂
+    rw [satisfies_append]
     grind
   | notF _ ih => exact satisfies_notF_iff.2 ih
   | notU _ ih => exact satisfies_notU_iff.2 ih
