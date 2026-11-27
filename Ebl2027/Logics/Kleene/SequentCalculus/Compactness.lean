@@ -20,14 +20,14 @@ arbitrary set of premises is captured by the sequent calculus.
 In K3 a proposition that is not true need not have a true negation, so consequence does not reduce
 to unsatisfiability, and the usual forms of the compactness theorem are not interchangeable. The
 form proved first is for signed formulas: if every valuation satisfies some member of a set of
-signed formulas, then it has a finite subset that is a valid sequent. The forms for consequence
+signed formulas, then it has a finite subset that is valid. The forms for consequence
 and for satisfiability follow from it.
 
 The proof is topological. A valuation is a point of the product of copies of `Kleene.Value`, one
 for each atom, which is compact because `Kleene.Value` is finite and discrete. The value of a
 proposition is continuous in the valuation, so the valuations satisfying a signed formula form an
 open set. A set of signed formulas that every valuation satisfies is thus an open cover, and a
-finite subcover is a valid sequent. There is no restriction on the type of atoms.
+finite subcover is a valid finite subset. There is no restriction on the type of atoms.
 
 ## Main definitions
 
@@ -37,8 +37,8 @@ finite subcover is a valid sequent. There is no restriction on the type of atoms
 ## Main results
 
 - `Kleene.Valuation.continuous_eval`: the value of a proposition is continuous in the valuation.
-- `Kleene.Sequent.exists_valid_subset_iff`: a set of signed formulas has a finite subset that is a
-  valid sequent if and only if every valuation satisfies some member of it.
+- `Kleene.Signed.exists_valid_subset_iff`: a set of signed formulas has a valid finite subset if
+  and only if every valuation satisfies some member of it.
 - `Kleene.entails_iff_exists_finset`: a proposition follows from a set of premises if and only if
   it follows from a finite subset.
 - `Kleene.satisfiable_iff_forall_finset`: a set of propositions is satisfiable if and only if
@@ -92,10 +92,10 @@ theorem Valuation.isClopen_setOf_eval_eq (A : Formula Atom) (s : Value) :
 
 /-! ### Compactness for signed formulas -/
 
-/-- Compactness, for signed formulas: a set of signed formulas has a finite subset that is a valid
-sequent if and only if every valuation satisfies some member of it. -/
-theorem Sequent.exists_valid_subset_iff {S : Set (SignedFormula Atom)} :
-    (∃ Γ : Sequent Atom, ↑Γ ⊆ S ∧ Γ.Valid) ↔
+/-- Compactness, for signed formulas: a set of signed formulas has a valid finite subset if and
+only if every valuation satisfies some member of it. -/
+theorem Signed.exists_valid_subset_iff {S : Set (SignedFormula Atom)} :
+    (∃ Γ : Finset (SignedFormula Atom), ↑Γ ⊆ S ∧ Signed.Valid Γ) ↔
       ∀ v : Valuation Atom, ∃ p ∈ S, v.eval p.2 = p.1 := by
   constructor
   · rintro ⟨Γ, hΓ, h⟩ v
@@ -126,7 +126,7 @@ theorem entails_iff_exists_finset :
   constructor
   · intro h
     -- The set `[f,*: Γ], [t: A]` of signed formulas is satisfied by every valuation.
-    obtain ⟨Γ', hΓ', hvalid⟩ := Sequent.exists_valid_subset_iff
+    obtain ⟨Γ', hΓ', hvalid⟩ := Signed.exists_valid_subset_iff
       (S := insert (.true, A) (Prod.mk .false '' Γ ∪ Prod.mk .unknown '' Γ)) |>.2 fun v => by
         by_cases hΓ : ∀ B ∈ Γ, v.eval B = .true
         · exact ⟨(.true, A), by simp, h v hΓ⟩

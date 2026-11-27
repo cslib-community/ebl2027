@@ -21,9 +21,9 @@ logics of [BaazFermullerZach1993] and [Zach1993].
 A valid sequent is reduced by applying the logical rules backwards. Each logical rule is
 invertible (`Kleene.Sequent.satisfies_andF_iff` and friends), so its premises are valid whenever
 its conclusion is, and they are smaller in a suitable measure (`Kleene.Sequent.weight`). A valid
-sequent with no connectives contains the falsum signed with `false`, or some atom under all three
-signs, and so follows from an axiom by weakening: otherwise, the valuation that gives each atom a
-value it is not signed with would falsify it.
+sequent with no connectives contains some atom under all three signs, and so follows from an axiom
+by weakening: otherwise, the valuation that gives each atom a value it is not signed with would
+falsify it.
 
 Cut elimination is obtained semantically, from soundness and completeness, and not by a procedure
 that transforms derivations.
@@ -62,8 +62,8 @@ variable {Atom : Type u} [DecidableEq Atom]
 
 /-! ### The measure -/
 
-/-- The weight of a proposition. An atom or the falsum has weight zero, and a compound proposition
-weighs more than any two of its immediate subformulas together, repetitions allowed. -/
+/-- The weight of a formula. An atom has weight zero, and a compound formula weighs more than any
+two of its immediate subformulas together, repetitions allowed. -/
 def weight : Formula Atom → ℕ
   | .atom _ => 0
   | .not A => (weight A) + 1
@@ -253,27 +253,12 @@ variable {Δ : Finset (Formula Atom)} {A : Formula Atom}
 /-- The sequent `[f,*: Δ], [t: A]`: each premise in `Δ` signed with `false` and with `unknown`,
 and the conclusion `A` signed with `true`. -/
 def ofEntailment (Δ : Finset (Formula Atom)) (A : Formula Atom) : Sequent Atom :=
-  insert (.true, A) (Δ.image (Prod.mk .false) ∪ Δ.image (Prod.mk .unknown))
+  Signed.ofEntailment Δ A
 
 /-- `Δ` entails `A` if and only if the sequent `[f,*: Δ], [t: A]` is valid
 ([Multlog2024], Proposition 9). -/
-theorem valid_ofEntailment_iff : Valid (ofEntailment Δ A) ↔ Entails (↑Δ) A := by
-  change _ ↔ ∀ v : Valuation Atom, (∀ B ∈ Δ, v.eval B = .true) → v.eval A = .true
-  constructor
-  · intro h v hΔ
-    obtain ⟨p, hp, hv⟩ := h v
-    simp only [ofEntailment, Finset.mem_insert, Finset.mem_union, Finset.mem_image] at hp
-    rcases hp with rfl | ⟨B, hB, rfl⟩ | ⟨B, hB, rfl⟩
-    · exact hv
-    · simp [hΔ B hB] at hv
-    · simp [hΔ B hB] at hv
-  · intro h v
-    by_cases hΔ : ∀ B ∈ Δ, v.eval B = .true
-    · exact ⟨(.true, A), by simp [ofEntailment], h v hΔ⟩
-    · push Not at hΔ
-      obtain ⟨B, hB, hne⟩ := hΔ
-      refine ⟨(v.eval B, B), ?_, rfl⟩
-      cases hv : v.eval B <;> simp_all [ofEntailment]
+theorem valid_ofEntailment_iff : Valid (ofEntailment Δ A) ↔ Entails (↑Δ) A :=
+  Signed.valid_ofEntailment_iff
 
 /-- `Δ` entails `A` if and only if the sequent `[f,*: Δ], [t: A]` is derivable
 ([Multlog2024], Corollary 13). -/

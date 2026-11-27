@@ -6,29 +6,26 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.Semantics
+public import Ebl2027.Logics.Kleene.SignedFormula
 public import Cslib.Foundations.Logic.InferenceSystem.Defs
-public import Mathlib.Data.Finset.Image
 
 /-! # A three-sided sequent calculus for Kleene's strong three-valued logic
 
-The sequent calculus for Kleene's strong three-valued logic (K3) of [Multlog2024], Section 3,
-over CSLib's propositional logic (`PL.Proposition`).
+The sequent calculus for Kleene's strong three-valued logic (K3) of [Multlog2024], Section 3.
 
 A sequent of [Multlog2024] is a triple `Γ_f | Γ_* | Γ_t` of finite sequences of formulas, one for
-each truth value. Here a sequent is a finite set of *signed formulas*, pairs of a truth value and
-a proposition: the component `Γ_v` consists of the propositions signed with `v`. A valuation
-satisfies a sequent when some signed formula `(s, A)` in it has `A` evaluating to `s`.
+each truth value. Here a sequent is a finite set of signed formulas (`Kleene.SignedFormula`),
+pairs of a truth value and a formula: the component `Γ_v` consists of the formulas signed with
+`v`. A valuation satisfies a sequent when some signed formula `(s, A)` in it has `A` evaluating to
+`s`.
 
 ## Main definitions
 
-- `Kleene.SignedFormula`, `Kleene.Sequent`: signed formulas, and finite sets of them.
+- `Kleene.Sequent`: sequents, finite sets of signed formulas.
 - `Kleene.Sequent.Satisfies`, `Kleene.Sequent.Valid`: satisfaction by a valuation, and validity.
 - `Kleene.Derivation`: derivations in the sequent calculus, including the cut rule.
 - `Kleene.Derivation.CutFree`: the derivations in which the cut rule is not used.
 - `Kleene.SC`: the sequent calculus as an inference system on sequents.
-- `Kleene.Derivation.notF`, `Kleene.Derivation.notU`, `Kleene.Derivation.notT`: the rules of
-  [Multlog2024] for negation, as derived rules.
 
 ## Main results
 
@@ -37,24 +34,20 @@ satisfies a sequent when some signed formula `(s, A)` in it has `A` evaluating t
 
 ## Implementation notes
 
-The calculus differs from Definition 10 of [Multlog2024] as follows.
+The calculus differs from Definition 10 of [Multlog2024] in that sequents are finite sets, so
+there are no exchange and contraction rules. Weakening is the rule `Derivation.weak`, which passes
+to any superset.
 
-- Sequents are finite sets, so there are no exchange and contraction rules. Weakening is the rule
-  `Derivation.weak`, which passes to any superset.
-- The language of [Multlog2024] has a primitive negation and no falsum. `PL.Proposition` has a
-  falsum `⊥` and defines `¬A := A → ⊥`. The falsum has the axiom `Derivation.botF`; the rules of
-  the general construction for `⊥` signed with `unknown` or `true` are instances of weakening.
-  The three rules for negation are derived, without cut, from those for implication.
+Satisfaction and validity of a sequent are those of a finite set of signed formulas
+(`Kleene.Sequent.satisfies_iff_signed`, `Kleene.Sequent.valid_iff_signed`). They are defined
+separately because sequents need not remain finite sets, whereas the assumptions of natural
+deduction do.
 
 Constructors of `Derivation` are named by connective and sign: `andU` is the rule `∧:*`.
 
 ## Notation
 
-- `𝐟`, `𝐮`, `𝐭`: the signs `Value.false`, `Value.unknown` and `Value.true`, written `f`, `*` and
-  `t` in [Multlog2024].
-- `Γ ⨾ s ∶ A`: the sequent `Γ` extended by `A` signed with `s`, written `Γ, [s: A]` in
-  [Multlog2024]. The notation associates to the left, so that `Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B` is
-  `Γ, [*,t: B]`.
+The notation `𝐟`, `𝐮`, `𝐭` and `Γ ⨾ s ∶ A` is that of signed formulas.
 
 ## References
 
@@ -77,19 +70,8 @@ variable {Atom : Type u} [DecidableEq Atom]
 
 /-! ### Sequents -/
 
-/-- A signed formula: a formula together with a truth value. -/
-abbrev SignedFormula (Atom : Type u) := Value × Formula Atom
-
 /-- A sequent is a finite set of signed formulas. -/
 abbrev Sequent (Atom : Type u) := Finset (SignedFormula Atom)
-
-scoped notation "𝐟" => Value.false
-scoped notation "𝐮" => Value.unknown
-scoped notation "𝐭" => Value.true
-
-/-- `Γ ⨾ s ∶ A` is the sequent `Γ` extended by the formula `A` signed with `s`. It is written
-`Γ, [s: A]` in [Multlog2024]. -/
-scoped notation:15 Γ:15 " ⨾ " s:max " ∶ " A:16 => insert (s, A) Γ
 
 /-- A valuation satisfies a sequent when some signed formula `(s, A)` in it has `A` evaluating
 to `s`. -/
@@ -102,6 +84,14 @@ def Sequent.Valid (Γ : Sequent Atom) : Prop := ∀ v : Valuation Atom, Sequent.
 namespace Sequent
 
 variable {v : Valuation Atom} {Γ Δ : Sequent Atom} {s : Value} {A B : Formula Atom}
+
+omit [DecidableEq Atom] in
+/-- Satisfaction of a sequent is satisfaction of its finite set of signed formulas. -/
+theorem satisfies_iff_signed : Satisfies v Γ ↔ Signed.Satisfies v Γ := Iff.rfl
+
+omit [DecidableEq Atom] in
+/-- Validity of a sequent is validity of its finite set of signed formulas. -/
+theorem valid_iff_signed : Valid Γ ↔ Signed.Valid Γ := Iff.rfl
 
 omit [DecidableEq Atom] in
 theorem Satisfies.mono (h : Satisfies v Γ) (hsub : Γ ⊆ Δ) : Satisfies v Δ :=
