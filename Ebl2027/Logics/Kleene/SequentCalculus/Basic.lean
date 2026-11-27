@@ -57,12 +57,9 @@ Constructors of `Derivation` are named by connective and sign: `andU` is the rul
 
 ## Notation
 
-- `Γ ⨾ s ∶ A`: the sequent `Γ` extended by `A` signed with `s`, written `Γ, [s: A]` in
-  [Multlog2024]. The notation associates to the left, so that `Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B` is
-  `Γ, [*,t: B]`, the list `(𝐭, B) :: (𝐮, B) :: Γ`.
-
-The same notation is used for finite sets of signed formulas (`Kleene.SignedFormula`). The
-notation `𝐟`, `𝐮`, `𝐭` is that of signed formulas.
+The notation `𝐟`, `𝐮`, `𝐭` is that of signed formulas. Sequents have no notation of their own:
+the head of the list is the rightmost formula of [Multlog2024], so that `Γ, [*,t: B]` is the list
+`(𝐭, B) :: (𝐮, B) :: Γ`.
 
 ## References
 
@@ -87,10 +84,6 @@ variable {Atom : Type u}
 
 /-- A sequent is a list of signed formulas. -/
 abbrev Sequent (Atom : Type u) := List (SignedFormula Atom)
-
-/-- `Γ ⨾ s ∶ A` is the sequent `Γ` extended by the formula `A` signed with `s`. It is written
-`Γ, [s: A]` in [Multlog2024]. -/
-scoped notation:15 Γ:15 " ⨾ " s:max " ∶ " A:16 => List.cons (s, A) Γ
 
 /-- A valuation satisfies a sequent when some signed formula `(s, A)` in it has `A` evaluating
 to `s`. -/
@@ -124,7 +117,7 @@ theorem not_satisfies_nil : ¬Satisfies v [] := by
   simp [Satisfies]
 
 @[simp]
-theorem satisfies_cons : Satisfies v (Γ ⨾ s ∶ A) ↔ v.eval A = s ∨ Satisfies v Γ := by
+theorem satisfies_cons : Satisfies v ((s, A) :: Γ) ↔ v.eval A = s ∨ Satisfies v Γ := by
   simp [Satisfies]
 
 @[simp]
@@ -143,59 +136,59 @@ local macro "value_cases" v:ident Γ:ident A:ident B:ident : tactic => `(tactic|
    by_cases hΓ : Satisfies $v $Γ <;> cases hA : Valuation.eval $v $A <;>
      cases hB : Valuation.eval $v $B <;> simp [hΓ]))
 
-theorem satisfies_notF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ ¬ A) ↔
-    Satisfies v (Γ ⨾ 𝐭 ∶ A) := by
+theorem satisfies_notF_iff : Satisfies v ((𝐟, ¬ A) :: Γ) ↔
+    Satisfies v ((𝐭, A) :: Γ) := by
   simp
 
-theorem satisfies_notU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ ¬ A) ↔
-    Satisfies v (Γ ⨾ 𝐮 ∶ A) := by
+theorem satisfies_notU_iff : Satisfies v ((𝐮, ¬ A) :: Γ) ↔
+    Satisfies v ((𝐮, A) :: Γ) := by
   simp only [satisfies_cons, Valuation.eval_not]
   by_cases hΓ : Satisfies v Γ <;> cases hA : Valuation.eval v A <;> simp [hΓ]
 
-theorem satisfies_notT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ ¬ A) ↔
-    Satisfies v (Γ ⨾ 𝐟 ∶ A) := by
+theorem satisfies_notT_iff : Satisfies v ((𝐭, ¬ A) :: Γ) ↔
+    Satisfies v ((𝐟, A) :: Γ) := by
   simp
 
-theorem satisfies_andF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ A ∧ B) ↔
-    Satisfies v (Γ ⨾ 𝐟 ∶ A ⨾ 𝐟 ∶ B) := by
+theorem satisfies_andF_iff : Satisfies v ((𝐟, A ∧ B) :: Γ) ↔
+    Satisfies v ((𝐟, B) :: (𝐟, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_andU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ A ∧ B) ↔
-    Satisfies v (Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B) ∧
-    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) ∧
-    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) := by
+theorem satisfies_andU_iff : Satisfies v ((𝐮, A ∧ B) :: Γ) ↔
+    Satisfies v ((𝐭, B) :: (𝐮, B) :: Γ) ∧
+    Satisfies v ((𝐮, B) :: (𝐮, A) :: Γ) ∧
+    Satisfies v ((𝐭, A) :: (𝐮, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_andT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ A ∧ B) ↔
-    Satisfies v (Γ ⨾ 𝐭 ∶ B) ∧ Satisfies v (Γ ⨾ 𝐭 ∶ A) := by
+theorem satisfies_andT_iff : Satisfies v ((𝐭, A ∧ B) :: Γ) ↔
+    Satisfies v ((𝐭, B) :: Γ) ∧ Satisfies v ((𝐭, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_orF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ A ∨ B) ↔
-    Satisfies v (Γ ⨾ 𝐟 ∶ B) ∧ Satisfies v (Γ ⨾ 𝐟 ∶ A) := by
+theorem satisfies_orF_iff : Satisfies v ((𝐟, A ∨ B) :: Γ) ↔
+    Satisfies v ((𝐟, B) :: Γ) ∧ Satisfies v ((𝐟, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_orU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ A ∨ B) ↔
-    Satisfies v (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) ∧
-    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) ∧
-    Satisfies v (Γ ⨾ 𝐟 ∶ A ⨾ 𝐮 ∶ A) := by
+theorem satisfies_orU_iff : Satisfies v ((𝐮, A ∨ B) :: Γ) ↔
+    Satisfies v ((𝐮, B) :: (𝐟, B) :: Γ) ∧
+    Satisfies v ((𝐮, B) :: (𝐮, A) :: Γ) ∧
+    Satisfies v ((𝐮, A) :: (𝐟, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_orT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ A ∨ B) ↔
-    Satisfies v (Γ ⨾ 𝐭 ∶ A ⨾ 𝐭 ∶ B) := by
+theorem satisfies_orT_iff : Satisfies v ((𝐭, A ∨ B) :: Γ) ↔
+    Satisfies v ((𝐭, B) :: (𝐭, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_impF_iff : Satisfies v (Γ ⨾ 𝐟 ∶ A → B) ↔
-    Satisfies v (Γ ⨾ 𝐟 ∶ B) ∧ Satisfies v (Γ ⨾ 𝐭 ∶ A) := by
+theorem satisfies_impF_iff : Satisfies v ((𝐟, A → B) :: Γ) ↔
+    Satisfies v ((𝐟, B) :: Γ) ∧ Satisfies v ((𝐭, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_impU_iff : Satisfies v (Γ ⨾ 𝐮 ∶ A → B) ↔
-    Satisfies v (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) ∧
-    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) ∧
-    Satisfies v (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) := by
+theorem satisfies_impU_iff : Satisfies v ((𝐮, A → B) :: Γ) ↔
+    Satisfies v ((𝐮, B) :: (𝐟, B) :: Γ) ∧
+    Satisfies v ((𝐮, B) :: (𝐮, A) :: Γ) ∧
+    Satisfies v ((𝐭, A) :: (𝐮, A) :: Γ) := by
   value_cases v Γ A B
 
-theorem satisfies_impT_iff : Satisfies v (Γ ⨾ 𝐭 ∶ A → B) ↔
-    Satisfies v (Γ ⨾ 𝐟 ∶ A ⨾ 𝐭 ∶ B) := by
+theorem satisfies_impT_iff : Satisfies v ((𝐭, A → B) :: Γ) ↔
+    Satisfies v ((𝐭, B) :: (𝐟, A) :: Γ) := by
   value_cases v Γ A B
 
 end Sequent
@@ -207,74 +200,74 @@ end Sequent
 The logical rules are named by connective and sign, so that `andU` is the rule `∧:*`. -/
 inductive Derivation : Sequent Atom → Type u where
   /-- Axiom: a formula under all three signs. -/
-  | ax (A : Formula Atom) : Derivation ([] ⨾ 𝐟 ∶ A ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A)
+  | ax (A : Formula Atom) : Derivation [(𝐭, A), (𝐮, A), (𝐟, A)]
   /-- Weakening, the rules `w:v`. -/
   | weak {Γ : Sequent Atom} (s : Value) (A : Formula Atom) :
-      Derivation Γ → Derivation (Γ ⨾ s ∶ A)
+      Derivation Γ → Derivation ((s, A) :: Γ)
   /-- Exchange, the rules `x:v`: two adjacent signed formulas are swapped. -/
   | exch {Γ : Sequent Atom} (Δ : Sequent Atom) {p q : SignedFormula Atom} :
       Derivation (Δ ++ p :: q :: Γ) → Derivation (Δ ++ q :: p :: Γ)
   /-- Contraction, the rules `c:v`. -/
   | contr {Γ : Sequent Atom} {s : Value} {A : Formula Atom} :
-      Derivation (Γ ⨾ s ∶ A ⨾ s ∶ A) → Derivation (Γ ⨾ s ∶ A)
+      Derivation ((s, A) :: (s, A) :: Γ) → Derivation ((s, A) :: Γ)
   /-- Cut on a formula under two distinct signs, the rules `cut:vw`. The conclusion `Γ, Δ` is the
   list `Δ ++ Γ`, since the head of a list is the active end. -/
   | cut {Γ Δ : Sequent Atom} {s t : Value} (A : Formula Atom) (h : s ≠ t) :
-      Derivation (Γ ⨾ s ∶ A) → Derivation (Δ ⨾ t ∶ A) → Derivation (Δ ++ Γ)
+      Derivation ((s, A) :: Γ) → Derivation ((t, A) :: Δ) → Derivation (Δ ++ Γ)
   /-- The rule `¬:f`. -/
   | notF {Γ : Sequent Atom} {A : Formula Atom} :
-      Derivation (Γ ⨾ 𝐭 ∶ A) →
-      Derivation (Γ ⨾ 𝐟 ∶ ¬ A)
+      Derivation ((𝐭, A) :: Γ) →
+      Derivation ((𝐟, ¬ A) :: Γ)
   /-- The rule `¬:*`. -/
   | notU {Γ : Sequent Atom} {A : Formula Atom} :
-      Derivation (Γ ⨾ 𝐮 ∶ A) →
-      Derivation (Γ ⨾ 𝐮 ∶ ¬ A)
+      Derivation ((𝐮, A) :: Γ) →
+      Derivation ((𝐮, ¬ A) :: Γ)
   /-- The rule `¬:t`. -/
   | notT {Γ : Sequent Atom} {A : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A) →
-      Derivation (Γ ⨾ 𝐭 ∶ ¬ A)
+      Derivation ((𝐟, A) :: Γ) →
+      Derivation ((𝐭, ¬ A) :: Γ)
   /-- The rule `∧:f`. -/
   | andF {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐟 ∶ B) →
-      Derivation (Γ ⨾ 𝐟 ∶ A ∧ B)
+      Derivation ((𝐟, B) :: (𝐟, A) :: Γ) →
+      Derivation ((𝐟, A ∧ B) :: Γ)
   /-- The rule `∧:*`. -/
   | andU {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐮 ∶ B ⨾ 𝐭 ∶ B) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ∧ B)
+      Derivation ((𝐭, B) :: (𝐮, B) :: Γ) →
+      Derivation ((𝐮, B) :: (𝐮, A) :: Γ) →
+      Derivation ((𝐭, A) :: (𝐮, A) :: Γ) →
+      Derivation ((𝐮, A ∧ B) :: Γ)
   /-- The rule `∧:t`. -/
   | andT {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐭 ∶ B) → Derivation (Γ ⨾ 𝐭 ∶ A) →
-      Derivation (Γ ⨾ 𝐭 ∶ A ∧ B)
+      Derivation ((𝐭, B) :: Γ) → Derivation ((𝐭, A) :: Γ) →
+      Derivation ((𝐭, A ∧ B) :: Γ)
   /-- The rule `∨:f`. -/
   | orF {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ B) → Derivation (Γ ⨾ 𝐟 ∶ A) →
-      Derivation (Γ ⨾ 𝐟 ∶ A ∨ B)
+      Derivation ((𝐟, B) :: Γ) → Derivation ((𝐟, A) :: Γ) →
+      Derivation ((𝐟, A ∨ B) :: Γ)
   /-- The rule `∨:*`. -/
   | orU {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) →
-      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐮 ∶ A) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ∨ B)
+      Derivation ((𝐮, B) :: (𝐟, B) :: Γ) →
+      Derivation ((𝐮, B) :: (𝐮, A) :: Γ) →
+      Derivation ((𝐮, A) :: (𝐟, A) :: Γ) →
+      Derivation ((𝐮, A ∨ B) :: Γ)
   /-- The rule `∨:t`. -/
   | orT {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐭 ∶ A ⨾ 𝐭 ∶ B) →
-      Derivation (Γ ⨾ 𝐭 ∶ A ∨ B)
+      Derivation ((𝐭, B) :: (𝐭, A) :: Γ) →
+      Derivation ((𝐭, A ∨ B) :: Γ)
   /-- The rule `→:f`. -/
   | impF {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ B) → Derivation (Γ ⨾ 𝐭 ∶ A) →
-      Derivation (Γ ⨾ 𝐟 ∶ A → B)
+      Derivation ((𝐟, B) :: Γ) → Derivation ((𝐭, A) :: Γ) →
+      Derivation ((𝐟, A → B) :: Γ)
   /-- The rule `→:*`. -/
   | impU {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ B ⨾ 𝐮 ∶ B) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐮 ∶ B) →
-      Derivation (Γ ⨾ 𝐮 ∶ A ⨾ 𝐭 ∶ A) →
-      Derivation (Γ ⨾ 𝐮 ∶ A → B)
+      Derivation ((𝐮, B) :: (𝐟, B) :: Γ) →
+      Derivation ((𝐮, B) :: (𝐮, A) :: Γ) →
+      Derivation ((𝐭, A) :: (𝐮, A) :: Γ) →
+      Derivation ((𝐮, A → B) :: Γ)
   /-- The rule `→:t`. -/
   | impT {Γ : Sequent Atom} {A B : Formula Atom} :
-      Derivation (Γ ⨾ 𝐟 ∶ A ⨾ 𝐭 ∶ B) →
-      Derivation (Γ ⨾ 𝐭 ∶ A → B)
+      Derivation ((𝐭, B) :: (𝐟, A) :: Γ) →
+      Derivation ((𝐭, A → B) :: Γ)
 
 /-- Type tag for the sequent calculus for K3. -/
 opaque SC : Type := Empty

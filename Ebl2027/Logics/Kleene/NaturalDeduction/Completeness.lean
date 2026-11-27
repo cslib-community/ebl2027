@@ -92,22 +92,22 @@ theorem assumptions_mono (h : S ⊆ S') : assumptions S ⊆ assumptions S' := fu
 theorem conclusions_mono (h : S ⊆ S') : conclusions S ⊆ conclusions S' := fun _ hA =>
   mem_conclusions.2 (h (mem_conclusions.1 hA))
 
-theorem assumptions_cons_false : assumptions (S ⨾ 𝐟 ∶ A) = (assumptions S ⨾ 𝐟 ∶ A) := by
+theorem assumptions_cons_false : assumptions ((𝐟, A) :: S) = insert (𝐟, A) (assumptions S) := by
   simp [assumptions, Finset.filter_insert]
 
-theorem assumptions_cons_unknown : assumptions (S ⨾ 𝐮 ∶ A) = (assumptions S ⨾ 𝐮 ∶ A) := by
+theorem assumptions_cons_unknown : assumptions ((𝐮, A) :: S) = insert (𝐮, A) (assumptions S) := by
   simp [assumptions, Finset.filter_insert]
 
-theorem assumptions_cons_true : assumptions (S ⨾ 𝐭 ∶ A) = assumptions S := by
+theorem assumptions_cons_true : assumptions ((𝐭, A) :: S) = assumptions S := by
   simp [assumptions, Finset.filter_insert]
 
-theorem conclusions_cons_false : conclusions (S ⨾ 𝐟 ∶ A) = conclusions S := by
+theorem conclusions_cons_false : conclusions ((𝐟, A) :: S) = conclusions S := by
   simp [conclusions, Finset.filter_insert]
 
-theorem conclusions_cons_unknown : conclusions (S ⨾ 𝐮 ∶ A) = conclusions S := by
+theorem conclusions_cons_unknown : conclusions ((𝐮, A) :: S) = conclusions S := by
   simp [conclusions, Finset.filter_insert]
 
-theorem conclusions_cons_true : conclusions (S ⨾ 𝐭 ∶ A) = insert A (conclusions S) := by
+theorem conclusions_cons_true : conclusions ((𝐭, A) :: S) = insert A (conclusions S) := by
   simp [conclusions, Finset.filter_insert]
 
 /-! ### Translation of cut-free derivations -/
@@ -128,7 +128,7 @@ theorem derivableIn_of_cutFree (d : Kleene.Derivation S) (h : d.CutFree) :
   | ax A => exact ⟨.ass (A := A) (by simp) (by simp) (by simp)⟩
   | @weak Γ s A _ ih =>
     obtain ⟨e⟩ := ih h
-    have hsub : Γ ⊆ (Γ ⨾ s ∶ A) := List.subset_cons_self _ _
+    have hsub : Γ ⊆ ((s, A) :: Γ) := List.subset_cons_self _ _
     exact ⟨e.weaken (assumptions_mono hsub) (conclusions_mono hsub)⟩
   | @exch Γ Δ p q _ ih =>
     obtain ⟨e⟩ := ih h
@@ -137,7 +137,7 @@ theorem derivableIn_of_cutFree (d : Kleene.Derivation S) (h : d.CutFree) :
     exact ⟨e.weaken (assumptions_mono hsub) (conclusions_mono hsub)⟩
   | @contr Γ s A _ ih =>
     obtain ⟨e⟩ := ih h
-    have hsub : (Γ ⨾ s ∶ A ⨾ s ∶ A) ⊆ (Γ ⨾ s ∶ A) := by simp
+    have hsub : ((s, A) :: (s, A) :: Γ) ⊆ ((s, A) :: Γ) := by simp
     exact ⟨e.weaken (assumptions_mono hsub) (conclusions_mono hsub)⟩
   | cut => exact h.elim
   | @notF Γ A _ ih =>
