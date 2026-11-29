@@ -1,0 +1,324 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% PREAMBLE %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[english]{babel}
+
+%%% Choose your encoding: uncomment ONE of the two lines below.
+%%% If unsure, or if you use Overleaf, keep utf8.
+\usepackage[utf8]{inputenc}    % for Overleaf and most modern editors
+%\usepackage[latin1]{inputenc}  % for local texlive if utf8 causes errors
+
+\usepackage[T1]{fontenc}
+
+%%
+%% ****  THIS FILE MUST BE COMPILED USING PDFLATEX  ****
+%%
+%% ****  MAXIMUM: 2 PAGES (references included)     ****
+%%
+
+%-------------------------------------------------------------------------%
+%%% DO NOT MODIFY THE BLOCK BELOW -- it defines the standard formatting %%%
+
+\usepackage[centertags]{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{mathrsfs}
+\usepackage{cite}
+\usepackage{geometry}
+\geometry{bottom=2cm, top=1.5cm, left=3cm, right=2cm}
+\usepackage{indentfirst}
+\usepackage{nopageno}
+
+\date{}
+
+%%% END OF FIXED BLOCK %%%
+%-------------------------------------------------------------------------%
+
+%-------------------------- AUTHORS' PACKAGES ----------------------------%
+
+% Place additional packages required by your abstract here.
+% Examples:
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage[hidelinks=true]{hyperref}
+%\usepackage{tikz}
+%\usepackage{proof}
+%\usepackage[all]{xy}
+
+\usepackage{bussproofs}
+\EnableBpAbbreviations%
+%\renewcommand*\defaultHypSeparation{\quad}
+\renewcommand*\ScoreOverhang{0pt}
+\newcommand*\Llbl[1]{{\LL{\footnotesize{#1}}}}
+\newcommand*\Rlbl[1]{{\RL{\footnotesize{#1}}}}
+
+\usepackage{minted}
+\definecolor{bg}{rgb}{0.95,0.95,0.95}
+\definecolor{rl}{rgb}{0.5,0.5,0.5}
+\usemintedstyle{bw}
+
+\newmintinline[lean]{lean}{mathescape,escapeinside=⟪⟫}
+\newminted{lean}{
+  fontsize=\footnotesize,
+  frame=single,
+  rulecolor=rl,
+  breaklines,
+  numbersep=3pt,
+  escapeinside=⟪⟫}
+
+\usepackage{newunicodechar}
+\newunicodechar{𝛤}{\ensuremath{\Gamma}}
+\newunicodechar{𝛥}{\ensuremath{\Delta}}
+\newunicodechar{⧺}{\ensuremath{\mathop{\text{\lean/++/}}}}
+
+%-------------------------- AUTHORS' MACROS -------------------------------%
+
+% Place your personal macros here.
+% Examples:
+%\newcommand{\C}{\ensuremath{\mathcal{C}}}
+%\newtheorem{theorem}{Theorem}
+%\newtheorem{definition}[theorem]{Definition}
+\newcommand*\TODO[1]{{\color{purple}#1}}
+\newcommand*\K[1]{\ensuremath{\mathbf{K}_{#1}}}
+\newcommand*\T{\ensuremath{\mathsf{t}}}
+\newcommand*\F{\ensuremath{\mathsf{f}}}
+\newcommand*\U{\ensuremath{\mathsf{u}}}
+\newcommand*\REPOURL{\TODO{https://github.com/REPO-URL}}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% DOCUMENT %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{document}
+
+%------------------------------- TITLE -----------------------------------%
+% Replace "Talk" with your submission type: Talk, Round Table Contribution, Poster, Round table, or Workshop.
+
+\title{Talk\\\textbf{Sequent Calculus and Natural Deduction for Propositional Strong Kleene Logic in Lean}}
+
+\author{
+	{\large \textsc{Jesse Alama}}\thanks{\TODO{author1@email.com}}\\
+	{\small \TODO{University, City, Country}} \\
+	{\large \textsc{Guilherme Lima}}\thanks{guilherme.ferreira@fgv.br} \\
+	{\small EMAp/FGV \& PUC-Behring AI/PUC-Rio, Rio de Janeiro, Brazil} \\
+	{\large \textsc{Alexandre Rademaker}}\thanks{alexandre.rademaker@fgv.br} \\
+	{\small EMAp/FGV, Rio de Janeiro, Brazil}
+}
+
+\maketitle
+
+%-------------------------------- KEYWORDS -----------------------------------%
+
+\textbf{Keywords:} many-valued logic; Kleene logic; proof theory; Lean 4
+
+\vspace{0.8cm}
+
+%-------------------------------- ABSTRACT ------------------------------------%
+
+We present a formalization of the model-theoretic semantics and two proof calculi (sequent calculus and natural deduction) for the propositional Strong Kleene logic in the interactive theorem prover Lean~4.
+%%
+A secondary goal of ours is to illustrate and promote the use CSLib\footnote{\url{https://www.cslib.io/}}, Lean's computer science library, as a framework for developing and studying logic.
+%%
+Our Lean formalization of Strong Kleene logic\footnote{\REPOURL} builds upon the lattice-based semantics already defined in CSLib and is currently being considered for incorporation into the library.
+
+
+Strong Kleene logic, or \K3, is a three-valued logic introduced by S.~C.~Kleene in 1938~\cite{Kleene1938,Kleene1952}.
+%%
+It has the truth values \T\ (truth), \F\ (false), and \U\ (unknown), and the connectives $\lnot$, $\land$, $\lor$, $\to$ with the following truth tables:
+%%
+\begin{center}
+  \footnotesize
+  \begin{tabular}{c|c}
+    $\neg$&\\\hline
+    \F&\T\\
+    \U&\U\\
+    \T&\F
+  \end{tabular}
+  \qquad
+  \begin{tabular}{c|ccc}
+    $\land$
+      &\F&\U&\T\\\hline
+    \F&\F&\F&\F\\
+    \U&\F&\U&\U\\
+    \T&\F&\U&\T\\
+  \end{tabular}
+  \qquad
+  \begin{tabular}{c|ccc}
+    $\lor$
+      &\F&\U&\T\\\hline
+    \F&\F&\U&\T\\
+    \U&\U&\U&\T\\
+    \T&\T&\T&\T\\
+  \end{tabular}
+  \qquad
+  \begin{tabular}{c|ccc}
+    $\to$
+      &\F&\U&\T\\\hline
+    \F&\T&\T&\T\\
+    \U&\U&\U&\T\\
+    \T&\F&\U&\T\\
+  \end{tabular}
+\end{center}
+
+
+The table of each connective matches exactly the classical one for classical (non-\U) values.
+%%
+Also, in each table, whenever a classical value $k$ occurs in the row [column] of \U, the column [row] of $k$ contains $k$ everywhere.
+%%
+Because the only designated truth value of \K3 is \T, we have that:
+%%
+(i)~the law of the excluded middle doesn't hold, as $v({\lnot{A}}\lor{A})=\U$ when $v(A)=\U$;
+%%
+(ii)~there are no tautologies, as $v(A)=\U$ when all atoms of $A$ are set to $\U$; and
+%%
+(iii)~there are still valid inferences such as ${A\land{B}}\vDash{A}$ or ${A,A\to{B}}\vDash{B}$.
+
+
+Kleene's motivation for introducing \K3 was to reason about partial recursive functions on natural numbers: \U\ represents the situation in which the function's output is undefined.
+%%
+In computer science, one notable application of \K3 is in the semantics of boolean expression evaluation in the database query language SQL~\cite{Guagliardo2017} where the \verb/NULL/ value corresponds to \U.
+
+
+Our Lean formalization of \K3 defines a standard model-theoretic semantics.
+%%
+We introduce the predicates \lean/Satisfies/ and \lean/Entails/ such that \lean/(Satisfies ⟪$v$⟫ ⟪$A$⟫)/ iff evaluating the mapping of atoms to truth-values~$v$ over formula~$A$ results in the truth value \T, and
+%%
+\lean/(Entails ⟪$𝛤$⟫ ⟪$A$⟫)/ with $𝛤$ a set of formulas iff any valuation that satisfies all formulas in set~$𝛤$ also satisfies the formula~$A$.
+
+
+The proof calculi we implement for \K3 are the slight variations of the sequent calculus and natural deduction described in~\cite{Multlog2024}.
+%%
+The specific rule sets of both calculi come from the method given in~\cite{BaazFermullerZach1993b} and~\cite{Zach1993}.
+%%
+Also, both calculi use the notion of \emph{signed formulas}, represented by the type \lean/SignedFormula/ of pairs $(s,A)$ where $s$ is a truth-value (\F,\U, or \T) and $A$ is a formula.
+
+
+\paragraph{Sequent calculus}
+%%
+A \lean/Sequent/ $𝛤$ is a list (finite sequence) of signed formulas.
+%%
+A \lean/Derivation/ of a sequent is defined as an inductive proposition with one constructor per rule of the sequent calculus.
+%%
+There are seventeen rules in total: one axiom rule, four structural rules (weakening, exchange, contraction, and cut), and twelve introduction rules for the connectives (one for each truth-value-connective pair).
+%%
+Here are some of the rules ($\dblcolon$ stands for the list \emph{cons} operator and $⧺$ for list concatenation):
+%%
+\begingroup
+\vskip\abovedisplayskip
+\centering
+\footnotesize
+\begin{tabular}{c}
+  \AXC{\strut}\Rlbl{\lean/ax/}
+  \UIC{\strut$[(\F,A), (\U,A), (\T,A)]$}
+  \DP
+  \quad
+  \AXC{\strut$(v,A)\dblcolon{𝛤_1}$}
+  \AXC{\strut$(w,A)\dblcolon{𝛤_2}$}
+  \AXC{\strut$v\ne{w}$}\Rlbl{\lean/cut/}\Rlbl{\lean/cut/}
+  \TIC{\strut$𝛤_1⧺𝛤_2$}
+  \DP
+  \quad
+  \AXC{\strut$(\T,B)\dblcolon(\F,A)\dblcolon{𝛤}$}\Rlbl{\lean/impT/}
+  \UIC{\strut$(\T,A\to{B})\dblcolon{𝛤}$}
+  \DP
+  \\[2em]
+  \AXC{\strut$(\F,B)\dblcolon{𝛤}$}
+  \AXC{\strut$(\T,A)\dblcolon{𝛤}$}\Rlbl{\lean/impF/}
+  \BIC{\strut$(\F,A\to{B})\dblcolon{𝛤}$}
+  \DP
+  \quad
+  \AXC{\strut$(\U,B)\dblcolon(\F,B)\dblcolon{𝛤}$}
+  \AXC{\strut$(\U,B)\dblcolon(\U,A)\dblcolon{𝛤}$}
+  \AXC{\strut$(\T,A)\dblcolon(\U,A)\dblcolon{𝛤}$}\Rlbl{\lean/impU/}
+  \TIC{\strut$(\U,A\to{B})\dblcolon{𝛤}$}
+  \DP
+\end{tabular}
+\vskip\belowdisplayskip
+\endgroup
+%%
+We define the following predicates on sequents: \lean/(Satisfies ⟪$v$⟫ ⟪$𝛤$⟫)/ with $v$ a valuation iff $v(A)=s$ for some signed formula $(s,A)$ in $𝛤$, and \lean/(Valid ⟪$𝛤$⟫)/ iff any valuation satisfies $𝛤$.
+%%
+We then prove soundness and completeness theorems.
+%%
+Soundness (the end-sequent of any derivation is valid) follows by induction on derivations and uses inversion lemmas about \lean/Satisfies/.
+%%
+Completeness (any valid sequent is the end-sequent of some [cut-free] derivation) follows by induction on the weight of formulas in a valid sequent.
+%%
+Cut elimination is obtained semantically, from soundness and completeness.
+
+
+\newcommand*\ins{\cdot}
+
+
+\paragraph{Natural deduction}
+%%
+A \lean/Context/ $𝛤$ is a a finite set of signed formulas.
+%%
+A \lean/Derivation/ of a finite set of formulas $𝛥$ from a context $𝛤$ (the assumptions) is defined as an inductive proposition with one constructor per rule of the natural deduction calculus.
+%%
+There is one rule for making assumptions plus one introduction and two elimination rules for each connective, which gives a total of thirteen rules.
+%%
+Here are the rules for conjunction ($x\ins{y}$ stands for the set $\{x\}\cup{y}$):
+%%
+\begingroup
+\vskip\abovedisplayskip
+\centering
+\footnotesize
+\begin{tabular}{c}
+  \AXC{\strut$𝛤\vdash B\ins{𝛥}$}
+  \AXC{\strut$𝛤\vdash A\ins{𝛥}$}\Rlbl{\lean/andI/}
+  \BIC{\strut$𝛤\vdash {A\land{B}}\ins\Delta$}
+  \DP
+  \quad
+  \AXC{\strut$(\U,A\land{B})\ins{𝛤}\vdash {A\land{B}}\ins{𝛥}$}
+  \AXC{\strut${(\F,B)}\ins(\F,A)\ins{𝛤}\vdash 𝛥$}\Rlbl{\lean/andEF/}
+  \BIC{\strut$𝛤\vdash{𝛥}$}
+  \DP
+  \\[2em]
+  \AXC{\strut$(\F,A\land{B})\ins{𝛤}\vdash {A\land{B}}\ins{𝛥}$}
+  \AXC{\strut$(\U,B)\ins{𝛤}\vdash {B}\ins{𝛥}$}
+  \AXC{\strut$(\U,B)\ins(\U,A)\ins{𝛤}\vdash 𝛥$}
+  \AXC{\strut$(\U,A)\ins{𝛤}\vdash {A}\ins{𝛥}$}\Rlbl{\lean/andEU/}
+  \QIC{\strut$𝛤\vdash{𝛥}$}
+  \DP
+\end{tabular}
+\vskip\belowdisplayskip
+\endgroup
+
+A \lean/Judgment/ is a pair of the form $(𝛤,{𝛥})$.
+%%
+Similar to sequent calculus, we define predicates \lean/Satisfies/ and \lean/Valid/ on judgments, and then proceed to prove soundness and completeness theorems.
+%%
+Soundness (the judgment corresponding to any derivation is valid) follows by induction on derivations and case analysis on valuations.
+%%
+Completeness (any valid judgment whose assumptions are signed \F\ or \U\ is derivable) goes through sequent calculus.
+%%
+A sequent is read as a judgment with its formulas signed \F\ or \U\ as the assumptions and its formulas signed \T\ as the conclusion.
+%%
+A cut-free derivation of the sequent is then translated rule-by-rule.
+%%
+Completeness of natural deduction follows from the completeness of the sequent calculus without cut.
+
+
+%------------------------------- REFERENCES -----------------------------------%
+
+% References are optional, but count towards the 2-page limit.
+
+% \let\oldthebibliography\thebibliography
+% \renewcommand\thebibliography[1]{%
+%   \oldthebibliography{#1}
+%   \setlength{\parskip}{0pt}
+%   \setlength{\itemsep}{0pt plus 0.3ex}}
+
+\bibliographystyle{abbrv}
+\bibliography{bib}
+\end{document}
+
+
+
+%%% Local Variables:
+%%% mode: latex
+%%% TeX-engine: default
+%%% TeX-master: t
+%%% eval: (visual-line-mode 1)
+%%% End:
