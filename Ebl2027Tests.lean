@@ -1,3 +1,0 @@
-import Ebl2027Tests.Compactness
-import Ebl2027Tests.NaturalDeduction
-import Ebl2027Tests.SequentCalculus

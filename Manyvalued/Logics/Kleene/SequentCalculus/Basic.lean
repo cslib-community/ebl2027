@@ -6,7 +6,7 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.SignedFormula
+public import Manyvalued.Logics.Kleene.SignedFormula
 public import Cslib.Foundations.Logic.InferenceSystem.Defs
 
 /-! # A three-sided sequent calculus for Kleene's strong three-valued logic

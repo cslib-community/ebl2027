@@ -1,10 +1,10 @@
-import Ebl2027
+import Manyvalued
 
 /-! # Examples for natural deduction for K3
 
 Small judgements over two atoms, decided by truth tables, and a derivation built by hand. -/
 
-namespace Ebl2027Tests.NaturalDeduction
+namespace ManyvaluedTests.NaturalDeduction
 
 open Cslib.Logic Cslib.Logic.Kleene Cslib.Logic.InferenceSystem
 open Cslib.Logic.Kleene.NaturalDeduction
@@ -81,4 +81,4 @@ example : Judgement.Valid (({(𝐟, p ∧ q), (𝐮, p ∧ q)} : Ctx ℕ) ⊢ {p
 example : NaturalDeduction.Derivation ({(𝐟, p ∧ q), (𝐮, p ∧ q), (𝐟, q)} : Ctx ℕ) {p, q} :=
   andLeft.weaken (by decide) (by decide)
 
-end Ebl2027Tests.NaturalDeduction
+end ManyvaluedTests.NaturalDeduction

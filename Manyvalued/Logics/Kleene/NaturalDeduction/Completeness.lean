@@ -6,9 +6,9 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.NaturalDeduction.Soundness
-public import Ebl2027.Logics.Kleene.SequentCalculus.Compactness
-public import Ebl2027.Logics.Kleene.SequentCalculus.Decidability
+public import Manyvalued.Logics.Kleene.NaturalDeduction.Soundness
+public import Manyvalued.Logics.Kleene.SequentCalculus.Compactness
+public import Manyvalued.Logics.Kleene.SequentCalculus.Decidability
 
 /-! # Completeness of natural deduction for K3
 

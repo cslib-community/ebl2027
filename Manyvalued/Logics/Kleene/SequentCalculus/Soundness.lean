@@ -6,7 +6,7 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.SequentCalculus.Basic
+public import Manyvalued.Logics.Kleene.SequentCalculus.Basic
 
 /-! # Soundness of the sequent calculus for K3
 

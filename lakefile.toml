@@ -1,7 +1,7 @@
-name = "ebl2027"
+name = "manyvalued"
 version = "0.1.0"
-defaultTargets = ["Ebl2027"]
-testDriver = "Ebl2027Tests"
+defaultTargets = ["Manyvalued"]
+testDriver = "ManyvaluedTests"
 
 [leanOptions]
 weak.linter.mathlibStandardSet = true
@@ -14,10 +14,10 @@ git = "https://github.com/leanprover/cslib.git"
 rev = "7c95c37f952458306479b64468cb98d101ee1cf1"
 
 [[lean_lib]]
-name = "Ebl2027"
+name = "Manyvalued"
 
 [[lean_lib]]
-name = "Ebl2027Tests"
+name = "ManyvaluedTests"
 leanOptions = {weak.linter.style.header = false}
 # The test files do not use the module system, as in CSLib's `CslibTests`.
 allowNonModules = true

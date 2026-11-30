@@ -1,11 +1,11 @@
-import Ebl2027
+import Manyvalued
 
 /-! # Examples for compactness
 
 Consequence from, and satisfiability of, infinite sets of premises over the atoms `ℕ`. A question
 about an infinite set is reduced to one about a finite subset, which is decided by truth tables. -/
 
-namespace Ebl2027Tests.Compactness
+namespace ManyvaluedTests.Compactness
 
 open Cslib.Logic Cslib.Logic.Kleene Cslib.Logic.InferenceSystem
 
@@ -65,4 +65,4 @@ example : ∃ Δ : List (Formula ℕ),
     (∀ B ∈ Δ, B ∈ atoms \ {q} ∪ {p → q}) ∧ DerivableIn SC (Sequent.ofEntailment Δ q) :=
   entails_iff_exists_derivableIn.1 entails_q
 
-end Ebl2027Tests.Compactness
+end ManyvaluedTests.Compactness

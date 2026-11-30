@@ -6,7 +6,7 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.NaturalDeduction.Basic
+public import Manyvalued.Logics.Kleene.NaturalDeduction.Basic
 
 /-! # Soundness of natural deduction for K3
 

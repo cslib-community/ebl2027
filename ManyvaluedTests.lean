@@ -1,0 +1,3 @@
+import ManyvaluedTests.Compactness
+import ManyvaluedTests.NaturalDeduction
+import ManyvaluedTests.SequentCalculus

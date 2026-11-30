@@ -6,8 +6,8 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.SequentCalculus.Completeness
-public import Ebl2027.Logics.Kleene.Topology
+public import Manyvalued.Logics.Kleene.SequentCalculus.Completeness
+public import Manyvalued.Logics.Kleene.Topology
 public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Compactness.Compact
 

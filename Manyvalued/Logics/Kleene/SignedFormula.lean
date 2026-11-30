@@ -6,7 +6,7 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.Semantics
+public import Manyvalued.Logics.Kleene.Semantics
 public import Mathlib.Data.Finset.Image
 public import Mathlib.Data.Finset.Union
 public import Mathlib.Data.Fintype.Pi

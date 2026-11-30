@@ -6,7 +6,7 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.SequentCalculus.Soundness
+public import Manyvalued.Logics.Kleene.SequentCalculus.Soundness
 public import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-! # Completeness of the sequent calculus for K3

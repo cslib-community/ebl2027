@@ -6,7 +6,7 @@ Authors: Jesse Alama
 
 module
 
-public import Ebl2027.Logics.Kleene.SequentCalculus.Completeness
+public import Manyvalued.Logics.Kleene.SequentCalculus.Completeness
 
 /-! # Decidability of the sequent calculus for K3
 

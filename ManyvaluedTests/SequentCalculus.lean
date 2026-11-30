@@ -1,11 +1,11 @@
-import Ebl2027
+import Manyvalued
 
 /-! # Examples for the sequent calculus for K3
 
 Small sequents and entailments over two atoms, decided by truth tables, and a derivation built by
 hand. -/
 
-namespace Ebl2027Tests
+namespace ManyvaluedTests
 
 open Cslib.Logic Cslib.Logic.Kleene Cslib.Logic.InferenceSystem
 
@@ -111,4 +111,4 @@ example : ∃ d : Derivation ([(𝐭, p), (𝐟, p), (𝐭, p), (𝐮, p)] : Seq
 example : ∃ d : Derivation ([(𝐟, p), (𝐮, p), (𝐭, p)] : Sequent ℕ), d.CutFree :=
   Derivation.exists_cutFree_of_perm (by decide) ⟨.ax p, by simp [Derivation.CutFree]⟩
 
-end Ebl2027Tests
+end ManyvaluedTests
