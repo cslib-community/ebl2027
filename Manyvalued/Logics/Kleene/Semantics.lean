@@ -241,6 +241,9 @@ theorem entails_self_and (A : Formula Atom) : Entails {A} (A ∧ A) := by
 theorem entails_self_or (A : Formula Atom) : Entails {A} (A ∨ A) := by
   simp [Entails, Satisfies]
 
+theorem entails_mp (A B : Formula Atom) : Entails {A, A → B} B := by
+  simp [Entails, Satisfies]; grind
+
 /-- Equivalence: consequence in both directions. -/
 def Equiv (A B : Formula Atom) : Prop :=
   Entails {A} B ∧ Entails {B} A
